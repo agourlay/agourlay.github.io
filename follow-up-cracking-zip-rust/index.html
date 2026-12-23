@@ -1,0 +1,852 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  
+    
+  <meta name="description" content="Progress report on zip-password-finder">
+<link rel="canonical" href="https://agourlay.github.io/follow-up-cracking-zip-rust/">
+<meta property="og:site_name" content="Arnaud Gourlay&#39;s blog">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Follow up on cracking ZIP archives in Rust">
+<meta property="og:description" content="Progress report on zip-password-finder">
+<meta property="og:url" content="https://agourlay.github.io/follow-up-cracking-zip-rust/">
+<meta property="og:locale" content="en">
+
+
+<meta property="article:published_time" content="2023-04-03">
+
+<meta property="article:tag" content="Rust">
+<meta property="article:tag" content="security">
+<meta property="article:tag" content="multithreading">
+<meta property="article:tag" content="benchmarking">
+
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Follow up on cracking ZIP archives in Rust">
+<meta name="twitter:description" content="Progress report on zip-password-finder">
+
+
+
+  <title>Follow up on cracking ZIP archives in Rust</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="https://agourlay.github.io/img/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="https://agourlay.github.io/img/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://agourlay.github.io/img/apple-touch-icon.png">
+  
+  <style>
+
+  /* light mode colors */
+  body {
+    --primary-color: #5871a2;
+    --primary-pale-color: #5871a233;
+    --primary-decoration-color: #5871a210;
+    --bg-color: #ffffff;
+    --text-color: #2f3030;
+    --text-pale-color: #767676;
+    --text-decoration-color: #a9a9a9;
+    --highlight-mark-color: #5f75b020;
+
+    --callout-note-color: #5871a2;
+    --callout-tip-color: #268556;
+    --callout-important-color: #885fc9;
+    --callout-warning-color: #ab6632;
+    --callout-caution-color: #c64e4e;
+  }
+
+  /* dark mode colors */
+  body.dark {
+    --primary-color: #6f8fd1;
+    --primary-pale-color: #6f8fd166;
+    --primary-decoration-color: #6f8fd112;
+    --bg-color: #1c1c1c;
+    --text-color: #c1c1c1;
+    --text-pale-color: #848484;
+    --text-decoration-color: #5f5f5f;
+    --highlight-mark-color: #8296cb3b;
+
+    --callout-note-color: #6f8fd1;
+    --callout-tip-color: #47976f;
+    --callout-important-color: #9776cd;
+    --callout-warning-color: #ad7a52;
+    --callout-caution-color: #d06161;
+  }
+
+  /* typography */
+  body {
+    --main-font: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --code-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --homepage-max-width: 768px;
+    --main-max-width: 768px;
+    --avatar-size: 60px;
+    --font-size: 16px;
+    --line-height: 1.75;
+    --img-border-radius: 0px;
+    --detail-border-radius: 0px;
+    --dark-mode-img-brightness: 0.75;
+    --dark-mode-chart-brightness: 0.75;
+    --inline-code-border-radius: 2px;
+    --inline-code-bg-color: var(--primary-decoration-color);
+    --block-code-border-radius: 0px;
+    --block-code-border-color: var(--primary-color);
+    --detail-border-color: var(--primary-color);
+  }
+
+</style>
+
+  <link rel="stylesheet" href="https://agourlay.github.io/main.css">
+  
+
+<link id="hl" rel="stylesheet" type="text/css" href="/giallo-light.css" />
+
+
+
+
+  <link rel="alternate" type="application/atom+xml" title="Arnaud Gourlay&#39;s blog" href="https://agourlay.github.io/atom.xml">
+<style>
+  /* Avatar: crop to fill the circle instead of distorting a non-square image */
+  #info img { object-fit: cover; object-position: center 22%; flex-shrink: 0; }
+  /* Footer: stack the copyright and sponsor lines instead of running them together
+     (Serene's `footer .left` is a flex row, meant for a single line) */
+  footer .left { flex-direction: column; align-items: flex-start; gap: 3px; }
+  /* Float the footer controls (RSS + theme toggle) to a fixed top-right cluster so
+     they're visible on landing without scrolling. Same elements, so main.js still works. */
+  footer .right {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 50;
+    margin: 0;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-color) 88%, gray);
+  }
+  footer .right:hover { background: color-mix(in srgb, var(--bg-color) 80%, gray); }
+  footer .right #theme-toggle { transform: none; }
+  /* Start the sticky table of contents below the cluster */
+  body.post aside { top: 44px; }
+  body.post aside nav { max-height: calc(100vh - 6em - 44px); }
+  /* Without side margins to float in, let the cluster scroll away with the page
+     instead of covering the text */
+  @media (max-width: 1024px) {
+    footer .right { position: absolute; }
+  }
+  @media (max-width: 600px) {
+    /* Keep the name and handle clear of the cluster */
+    #info { margin-top: 1.5em; }
+    /* Scroll wide tables sideways instead of the whole page */
+    .prose table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
+  }
+</style>
+
+</head>
+
+<body class="post">
+  
+  <script>
+    const theme = sessionStorage.getItem('theme');
+    const match = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if ((theme && theme == 'dark') || (!theme && match)) {
+      document.body.classList.add('dark');
+      const hl = document.querySelector('link#hl');
+      if (hl) hl.href = 'https://agourlay.github.io/giallo-dark.css';
+    }
+  </script>
+  
+  
+<div id="wrapper">
+  <div id="blank"></div>
+  <aside>
+    
+    
+    <nav>
+      <ul>
+        
+        <li>
+          <a class="h2" href="#a-short-recap">A short recap</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#test-drive">Test drive</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#independent-workers">Independent workers</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#cheaper-iteration">Cheaper iteration</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#performance-over-time">Performance over time</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#optimizing-build">Optimizing build</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#state-of-the-art">State of the art</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#future-work">Future work</a>
+          
+        </li>
+        
+        <li>
+          <a class="h2" href="#conclusion">Conclusion</a>
+          
+        </li>
+        
+      </ul>
+    </nav>
+    
+    
+    <button id="back-to-top" aria-label="back to top">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-up"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+
+    </button>
+    
+  </aside>
+  <main>
+    
+<header>
+  <nav>
+    <a id="back-link" href="https://agourlay.github.io/posts">← Back</a>
+  </nav>
+</header>
+
+
+    <div>
+      
+      
+      
+      
+      <div id="copy-cfg" style="display: none;" data-copy-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot;&gt;&lt;path d=&quot;M6.9998 6V3C6.9998 2.44772 7.44752 2 7.9998 2H19.9998C20.5521 2 20.9998 2.44772 20.9998 3V17C20.9998 17.5523 20.5521 18 19.9998 18H16.9998V20.9991C16.9998 21.5519 16.5499 22 15.993 22H4.00666C3.45059 22 3 21.5554 3 20.9991L3.0026 7.00087C3.0027 6.44811 3.45264 6 4.00942 6H6.9998ZM5.00242 8L5.00019 20H14.9998V8H5.00242ZM8.9998 6H16.9998V16H18.9998V4H8.9998V6Z&quot; fill=&quot;currentColor&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+" data-check-icon="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot;&gt;&lt;path d=&quot;M10.0007 15.1709L19.1931 5.97852L20.6073 7.39273L10.0007 17.9993L3.63672 11.6354L5.05093 10.2212L10.0007 15.1709Z&quot; fill=&quot;currentColor&quot;&gt;&lt;/path&gt;&lt;/svg&gt;
+"></div>
+      
+      <article class="prose">
+        <h1>Follow up on cracking ZIP archives in Rust</h1>
+        
+        <div id="post-info">
+          <div id="date">
+            <span id="publish"> 3 April 2023</span>
+            </div>
+
+          
+          <div id="tags">
+            <a class="instant" href="https://agourlay.github.io/tags/rust/"><span>#</span>Rust</a><a class="instant" href="https://agourlay.github.io/tags/security/"><span>#</span>security</a><a class="instant" href="https://agourlay.github.io/tags/multithreading/"><span>#</span>multithreading</a><a class="instant" href="https://agourlay.github.io/tags/benchmarking/"><span>#</span>benchmarking</a>
+          </div>
+          
+        </div>
+
+        
+        
+
+        
+
+        <p>In a <a href="/brute-forcing-protected-zip-rust/">previous article</a>, we explored how to build - step by step - a CLI in Rust to brute-force protected ZIP archives.</p>
+<p>The outcome of this research was the creation of the project <a rel="nofollow noreferrer external" href="https://github.com/agourlay/zip-password-finder">zip-password-finder</a>.</p>
+<p>Since the last publication, the project has been slowly evolving to mitigate the shortcomings that were highlighted.</p>
+<p>In this follow-up entry we will go over the improvements made and the latest performance numbers.</p>
+<h2 id="a-short-recap">A short recap<a class="zola-anchor" href="#a-short-recap" aria-label="Anchor link for: a-short-recap" style="visibility: hidden;"></a>
+</h2>
+<p>The project <code>zip-password-finder</code> supports two different modes to find the password: either from a dictionary file or by generating candidates from a charset.</p>
+<p>It uses a channel-based architecture to distribute candidate passwords to a set of workers who are responsible for testing them in parallel.</p>
+<figure>
+<img src="/2023-04-03/old-architecture.png" alt="Old architecture"></figure>
+<p>It is important to mention that ZIP archives can be encrypted using either ZipCrypto or <a rel="nofollow noreferrer external" href="https://en.wikipedia.org/wiki/Advanced_Encryption_Standard">AES</a>.</p>
+<p>In practice, ZipCrypto can be <a rel="nofollow noreferrer external" href="https://blog.devolutions.net/2020/08/why-you-should-never-use-zipcrypto/">attacked</a> and is much cheaper to brute force.</p>
+<p>As it can still be found in the wild, most notably produced by Windows machines, <code>zip-password-finder</code> handles this format transparently for the user.</p>
+<p>However, we won't give it much thought in this article given its issues and our desire to focus on the more difficult AES case.</p>
+<h2 id="test-drive">Test drive<a class="zola-anchor" href="#test-drive" aria-label="Anchor link for: test-drive" style="visibility: hidden;"></a>
+</h2>
+<p>Here is the CLI we are going to work with.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">./zip-password-finder</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">h</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Find</span><span class="z-l-2 z-d-6"> the</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> protected</span><span class="z-l-2 z-d-6"> ZIP</span><span class="z-l-2 z-d-6"> files</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Usage:</span><span class="z-l-2 z-d-6"> zip-password-finder</span><span> [OPTIONS</span><span>] --inputFile </span><span class="z-l-8 z-d-10">&lt;</span><span>inputFile</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Options:</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -i,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-inputFile</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">inputFil</span><span>e</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          path</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-2 z-d-6"> zip</span><span class="z-l-2 z-d-6"> input</span><span class="z-l-2 z-d-6"> file</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -w,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-workers</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">worker</span><span>s</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          number</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> workers</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -p,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-passwordDictionary</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">passwordDictionar</span><span>y</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          path</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-2 z-d-6"> a</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> dictionary</span><span class="z-l-2 z-d-6"> file</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -c,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-charset</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">charse</span><span>t</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          charset</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-2 z-d-6"> use</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-2 z-d-6"> generate</span><span class="z-l-2 z-d-6"> password</span><span> [default:</span><span class="z-l-2 z-d-6"> medium]</span><span> [possible</span><span class="z-l-2 z-d-6"> values:</span><span class="z-l-2 z-d-6"> basic,</span><span class="z-l-2 z-d-6"> easy,</span><span class="z-l-2 z-d-6"> medium,</span><span class="z-l-2 z-d-6"> hard]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">      --minPasswordLen</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">minPasswordLe</span><span>n</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          minimum</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span> [default:</span><span class="z-l-2 z-d-6"> 1]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">      --maxPasswordLen</span><span class="z-l-8 z-d-10"> &lt;</span><span class="z-l-2 z-d-6">maxPasswordLe</span><span>n</span><span class="z-l-8 z-d-10">&gt;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          maximum</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span> [default:</span><span class="z-l-2 z-d-6"> 10]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -h,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-help</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          Print</span><span class="z-l-2 z-d-6"> help</span><span class="z-l-2 z-d-6"> information</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  -V,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-version</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">          Print</span><span class="z-l-2 z-d-6"> version</span><span class="z-l-2 z-d-6"> information</span></span></code></pre>
+<p>We can give it a try by creating an encrypted zip archive; let's call it <code>secret.zip</code> with the four-character password <code>"ab12"</code>.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">zipinfo</span><span class="z-l-2 z-d-6"> secret.zip</span><span> </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Archive:</span><span class="z-l-2 z-d-6">  secret.zip</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Zip</span><span class="z-l-2 z-d-6"> file</span><span class="z-l-2 z-d-6"> size:</span><span class="z-l-1 z-d-4"> 209</span><span class="z-l-2 z-d-6"> bytes,</span><span class="z-l-2 z-d-6"> number</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> entries:</span><span class="z-l-1 z-d-4"> 1</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">-rw-rw-r--</span><span class="z-l-1 z-d-4">  6.3</span><span class="z-l-2 z-d-6"> unx</span><span class="z-l-1 z-d-4">       13</span><span class="z-l-2 z-d-6"> Bx</span><span class="z-l-2 z-d-6"> u099</span><span class="z-l-2 z-d-6"> 23-Mar-27</span><span class="z-l-2 z-d-6"> 20:17</span><span class="z-l-2 z-d-6"> secret.txt</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">1</span><span class="z-l-2 z-d-6"> file,</span><span class="z-l-1 z-d-4"> 13</span><span class="z-l-2 z-d-6"> bytes</span><span class="z-l-2 z-d-6"> uncompressed,</span><span class="z-l-1 z-d-4"> 21</span><span class="z-l-2 z-d-6"> bytes</span><span class="z-l-2 z-d-6"> compressed:</span><span class="z-l-1 z-d-4">  -</span><span class="z-l-1 z-d-4">61.5%</span></span></code></pre>
+<p>Given that the password is pretty short, we can ask <code>zip-password-finder</code> to generate all possible passwords from the charset formed by the lowercase letters, uppercase letters, and digits (called medium).</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-8 z-d-10">time</span><span> ./zip-password-finder -i secret.zip --charset medium</span></span></code></pre>
+<p>It returns with the right answer shortly before the one-minute mark.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-8 z-d-10">time</span><span> ./zip-password-finder-0.2 -i </span><span class="z-l-8 z-d-10">~</span><span>/Workspace/blog-data/find-password-zip/secret.zip -c medium</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Using</span><span class="z-l-1 z-d-4"> 4</span><span class="z-l-2 z-d-6"> workers</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-2 z-d-6"> test</span><span class="z-l-2 z-d-6"> passwords</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Generating</span><span class="z-l-2 z-d-6"> passwords</span><span class="z-l-2 z-d-6"> with</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-2 z-d-6"> from</span><span class="z-l-1 z-d-4"> 1</span><span class="z-l-2 z-d-6"> to</span><span class="z-l-1 z-d-4"> 10</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> charset</span><span class="z-l-2 z-d-6"> with</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-1 z-d-4"> 62</span></span>
+<span class="giallo-l"><span>[</span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">a</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">b</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">c</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">d</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">e</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">f</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">g</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">h</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">i</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">j</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">k</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">l</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">m</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">n</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">o</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">p</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">q</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">r</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">s</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">t</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">u</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">v</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">w</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">x</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">y</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">z</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">A</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">B</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">C</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">D</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">E</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">F</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">G</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">H</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">I</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">J</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">K</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">L</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">M</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">N</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">O</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">P</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">Q</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">R</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">S</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">T</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">U</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">V</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">W</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">X</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">Y</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">Z</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">0</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">1</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">2</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">3</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">4</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">5</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">6</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">7</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">8</span><span class="z-l-2 z-d-6">&#39;</span><span>, </span><span class="z-l-2 z-d-6">&#39;</span><span class="z-l-2 z-d-6">9</span><span class="z-l-2 z-d-6">&#39;</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Starting</span><span class="z-l-2 z-d-6"> search</span><span class="z-l-2 z-d-6"> space</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-1 z-d-4"> 1</span><span> (62</span><span class="z-l-2 z-d-6"> possibilities</span><span>) </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Starting</span><span class="z-l-2 z-d-6"> search</span><span class="z-l-2 z-d-6"> space</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-1 z-d-4"> 2</span><span> (3844</span><span class="z-l-2 z-d-6"> possibilities</span><span>) (</span><span class="z-l-6 z-d-7">61</span><span class="z-l-2 z-d-6"> passwords</span><span class="z-l-2 z-d-6"> generated</span><span class="z-l-2 z-d-6"> so</span><span class="z-l-2 z-d-6"> far</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Starting</span><span class="z-l-2 z-d-6"> search</span><span class="z-l-2 z-d-6"> space</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-1 z-d-4"> 3</span><span> (238328</span><span class="z-l-2 z-d-6"> possibilities</span><span>) (</span><span class="z-l-6 z-d-7">3905</span><span class="z-l-2 z-d-6"> passwords</span><span class="z-l-2 z-d-6"> generated</span><span class="z-l-2 z-d-6"> so</span><span class="z-l-2 z-d-6"> far</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Starting</span><span class="z-l-2 z-d-6"> search</span><span class="z-l-2 z-d-6"> space</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-1 z-d-4"> 4</span><span> (14776336</span><span class="z-l-2 z-d-6"> possibilities</span><span>) (</span><span class="z-l-6 z-d-7">242233</span><span class="z-l-2 z-d-6"> passwords</span><span class="z-l-2 z-d-6"> generated</span><span class="z-l-2 z-d-6"> so</span><span class="z-l-2 z-d-6"> far</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Password</span><span class="z-l-2 z-d-6"> found</span><span class="z-l-2 z-d-6"> &#39;</span><span class="z-l-2 z-d-6">ab12</span><span class="z-l-2 z-d-6">&#39;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">real</span><span class="z-l-2 z-d-6"> 0m54,262s</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">user</span><span class="z-l-2 z-d-6"> 3m40,620s</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">sys</span><span class="z-l-2 z-d-6">  0m2,431s</span></span></code></pre>
+<p>Finding a 4-letter password on such a small charset was a rather easy task for a modern CPU.</p>
+<p>There are only <code>(26 lower + 26 upper + 10 digit)^4 = 14.776.336</code> candidates to test.</p>
+<p>However, a learning from the previous article is that scalability suffers as the number of workers increases.</p>
+<p>Improving on this limitation is critical for being able to work against real-world passwords.</p>
+<p>We will reuse this test file for the benchmarks in the rest of the article.</p>
+<h2 id="independent-workers">Independent workers<a class="zola-anchor" href="#independent-workers" aria-label="Anchor link for: independent-workers" style="visibility: hidden;"></a>
+</h2>
+<p>Previous measurements clearly showed that performance did not improve linearly with the number of workers.</p>
+<p>We previously attributed the flat line between 4 and 8 workers to the Hyper-threading on my CPU, which does not bode well for this type of workload.</p>
+<figure>
+<img src="/2023-04-03/scalability.png" alt="Scalability"></figure>
+<p>The most logical hypothesis is that there is a source of contention in the current architecture as the number of workers increases.</p>
+<p>It seems straightforward to believe that workers are somehow competing and synchronizing with each other to poll candidates from the channel.</p>
+<p>Picking an easy architecture helped us get started at the beginning, but it could very well be a limiting factor to get faster.</p>
+<p>An interesting insight is that workers do not need to share the same source of passwords.</p>
+<p>Each worker could agree upfront to work on a subset of the generated passwords.</p>
+<p>Given n workers, each worker generates and tests <code>1/n</code> of the passwords with an offset.</p>
+<p>For instance, with 3 workers on a lowercase charset:</p>
+<ul>
+<li>first worker : "a", "d", "g", "j", ...</li>
+<li>second worker: "b", "e", "h", "k", ...</li>
+<li>third worker : "c", "f", "i", "l", ...</li>
+</ul>
+<p>This way, we remove all coordination at runtime, so the workers can make progress in isolation.</p>
+<figure>
+<img src="/2023-04-03/new-architecture.png" alt="New architecture"></figure>
+<p>This pattern can be elegantly integrated by refactoring the dictionary reader and password generator to be proper <code>Iterator</code>s.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> passwords_iter</span><span class="z-l-8 z-d-10">:</span><span class="z-l-6 z-d-7"> Box</span><span>&lt;</span><span class="z-l-8 z-d-10">dyn</span><span class="z-l-6 z-d-7"> Iterator</span><span>&lt;</span><span class="z-l-6 z-d-7">Item</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> String</span><span>&gt;</span><span>&gt;</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> match</span><span> strategy</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">    Strategy</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">GenPasswords</span><span> {</span></span>
+<span class="giallo-l"><span>        charset</span><span>,</span></span>
+<span class="giallo-l"><span>        min_password_len</span><span>,</span></span>
+<span class="giallo-l"><span>        max_password_len</span><span>,</span></span>
+<span class="giallo-l"><span>    }</span><span class="z-l-8 z-d-10"> =&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        let</span><span> iterator</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> password_generator_iter</span><span>(</span><span class="z-l-8 z-d-10">&amp;</span><span>charset</span><span>,</span><span> min_password_len</span><span>,</span><span> max_password_len</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        Box</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new</span><span>(</span><span>iterator</span><span>)</span></span>
+<span class="giallo-l"><span>    }</span><span>,</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">    Strategy</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">PasswordFile</span><span>(</span><span>dictionary_path</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        let</span><span> iterator</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> password_dictionary_reader_iter</span><span>(</span><span class="z-l-8 z-d-10">&amp;</span><span>dictionary_path</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        Box</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new</span><span>(</span><span>iterator</span><span>)</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">//</span><span class="z-l-5 z-d-3"> filtering iterator for worker `worker_index`</span></span>
+<span class="giallo-l"><span>passwords_iter</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> if</span><span> worker_count</span><span class="z-l-8 z-d-10"> &gt;</span><span class="z-l-1 z-d-4"> 1</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> filtered</span><span class="z-l-8 z-d-10"> =</span><span> passwords_iter</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">enumerate</span><span>(</span><span>)</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">filter_map</span><span>(</span><span class="z-l-8 z-d-10">move</span><span class="z-l-8 z-d-10"> |</span><span>(</span><span>i</span><span>,</span><span> candidate</span><span>)</span><span class="z-l-8 z-d-10">|</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        if</span><span> i</span><span class="z-l-8 z-d-10"> %</span><span> worker_count</span><span class="z-l-8 z-d-10"> ==</span><span> worker_index</span><span class="z-l-8 z-d-10"> -</span><span class="z-l-1 z-d-4"> 1</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">            Some</span><span>(</span><span>candidate</span><span>)</span></span>
+<span class="giallo-l"><span>        }</span><span class="z-l-8 z-d-10"> else</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">            None</span></span>
+<span class="giallo-l"><span>        }</span></span>
+<span class="giallo-l"><span>    }</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">    Box</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new</span><span>(</span><span>filtered</span><span>)</span></span>
+<span class="giallo-l"><span>}</span><span class="z-l-8 z-d-10"> else</span><span> {</span></span>
+<span class="giallo-l"><span>    passwords_iter</span></span>
+<span class="giallo-l"><span>}</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">//</span><span class="z-l-5 z-d-3"> processing loop</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">for</span><span> password</span><span class="z-l-8 z-d-10"> in</span><span> passwords_iter</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    ...</span><span>        </span></span>
+<span class="giallo-l"><span>}</span><span>   </span></span></code></pre>
+<p>Benchmarking both architectures on the <code>secret.zip</code> archive with various numbers of workers yields the following result.</p>
+<figure>
+<img src="/2023-04-03/independent-workers-effect.png" alt="New architecture effect"></figure>
+<p>The performance improved slightly, but the shape of the curve did not change, meaning the scalability profile did not get any better.</p>
+<p>Switching to independent workers is beneficial, but it did not have the desired effect.</p>
+<p>There is more research to be done to improve scalability.</p>
+<h2 id="cheaper-iteration">Cheaper iteration<a class="zola-anchor" href="#cheaper-iteration" aria-label="Anchor link for: cheaper-iteration" style="visibility: hidden;"></a>
+</h2>
+<p>One obvious strategy to go faster is to make testing a candidate as cheap as possible.</p>
+<p>The first version of the project was rather naive in that regard.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> archive</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> zip</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">ZipArchive</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new</span><span>(</span><span>file</span><span>)</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">expect</span><span>(</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">Archive validated before-hand</span><span class="z-l-2 z-d-6">&quot;</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">loop</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    match</span><span> receive_password</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">recv</span><span>(</span><span>)</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        Err</span><span>(</span><span>_</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span class="z-l-8 z-d-10"> break</span><span>,</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> channel disconnected, stop thread</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        Ok</span><span>(</span><span>password</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">            let</span><span> res</span><span class="z-l-8 z-d-10"> =</span><span> archive</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">by_index_decrypt</span><span>(</span><span class="z-l-1 z-d-4">0</span><span>,</span><span> password</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">as_bytes</span><span>(</span><span>)</span><span>)</span><span>;</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> decrypt first file in archive</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">            match</span><span> res</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">                Err</span><span>(</span><span>e</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span class="z-l-6 z-d-7"> panic!</span><span>(</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">Unexpected error </span><span class="z-l-2 z-d-6">{</span><span class="z-l-2 z-d-6">:?</span><span class="z-l-2 z-d-6">}</span><span class="z-l-2 z-d-6">&quot;</span><span>,</span><span> e</span><span>)</span><span>,</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">                Ok</span><span>(</span><span class="z-l-6 z-d-7">Err</span><span>(</span><span>_</span><span>)</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span> (</span><span>)</span><span>,</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> invalid password - continue</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">                Ok</span><span>(</span><span class="z-l-6 z-d-7">Ok</span><span>(</span><span>_</span><span>)</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">                    println!</span><span>(</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">Password found:</span><span class="z-l-2 z-d-6">{</span><span class="z-l-2 z-d-6">}</span><span class="z-l-2 z-d-6">&quot;</span><span>,</span><span> password</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">                    break</span><span>;</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> stop thread</span></span>
+<span class="giallo-l"><span>                }</span></span>
+<span class="giallo-l"><span>            }</span></span>
+<span class="giallo-l"><span>        }</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>For each candidate, the function <code>archive.by_index_decrypt(0, password)</code> is called; hopefully it does not do too much.</p>
+<p>This function belongs to the <code>zip-rs</code> project and performs the following actions:</p>
+<ol>
+<li>Find file data in the archive based on file index used (here 0).</li>
+<li>Verify that the file is encrypted.</li>
+<li>Load raw content of the file.</li>
+<li>Prepare AES decoder (get salt &amp; verification key).</li>
+<li>Compute key for candidate and salt.</li>
+<li>Compare derived key to verification key.</li>
+</ol>
+<p>Well, that is a <strong>lot</strong> of repetition!</p>
+<p>Ideally, we just want to perform the 5th and 6th steps for each candidate, the rest can be pre-computed.</p>
+<p>To do this, I had to fork the <code>zip-rs</code> crate to expose some internals.</p>
+<p>On the <code>AesReader</code>:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-5 z-d-3">///</span><span class="z-l-5 z-d-3"> Read the AES header bytes and returns the key and salt.</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">///</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">///</span><span class="z-l-5 z-d-3"> # Returns</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">///</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">///</span><span class="z-l-5 z-d-3"> the key and the salt</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">pub</span><span class="z-l-8 z-d-10"> fn</span><span class="z-l-6 z-d-7"> get_key_and_salt</span><span>(</span><span class="z-l-8 z-d-10">mut</span><span class="z-l-1 z-d-4"> self</span><span>)</span><span class="z-l-8 z-d-10"> -&gt;</span><span class="z-l-6 z-d-7"> io</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">Result</span><span>&lt;</span><span>(</span><span class="z-l-6 z-d-7">Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span>,</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span>)</span><span>&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> salt_length</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-1 z-d-4"> self</span><span class="z-l-8 z-d-10">.</span><span>aes_mode</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">salt_length</span><span>(</span><span>)</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span class="z-l-8 z-d-10"> mut</span><span> salt</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> vec!</span><span>[</span><span class="z-l-1 z-d-4">0</span><span>;</span><span> salt_length</span><span>]</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4">    self</span><span class="z-l-8 z-d-10">.</span><span>reader</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">read_exact</span><span>(</span><span class="z-l-8 z-d-10">&amp;</span><span class="z-l-8 z-d-10">mut</span><span> salt</span><span>)</span><span class="z-l-8 z-d-10">?</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">    //</span><span class="z-l-5 z-d-3"> next are 2 bytes used for password verification</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span class="z-l-8 z-d-10"> mut</span><span> pwd_verification_value</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> vec!</span><span>[</span><span class="z-l-1 z-d-4">0</span><span>;</span><span class="z-l-1 z-d-4"> PWD_VERIFY_LENGTH</span><span>]</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4">    self</span><span class="z-l-8 z-d-10">.</span><span>reader</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">read_exact</span><span>(</span><span class="z-l-8 z-d-10">&amp;</span><span class="z-l-8 z-d-10">mut</span><span> pwd_verification_value</span><span>)</span><span class="z-l-8 z-d-10">?</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">    Ok</span><span>(</span><span>(</span><span>pwd_verification_value</span><span>,</span><span> salt</span><span>)</span><span>)</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>And on the <code>ZipArchiveReader</code>:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-5 z-d-3">///</span><span class="z-l-5 z-d-3"> Returns key and salt</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">pub</span><span class="z-l-8 z-d-10"> fn</span><span class="z-l-6 z-d-7"> get_aes_key_and_salt</span><span>(</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    &amp;</span><span class="z-l-8 z-d-10">mut</span><span class="z-l-1 z-d-4"> self</span><span>,</span></span>
+<span class="giallo-l"><span>    file_number</span><span class="z-l-8 z-d-10">:</span><span class="z-l-6 z-d-7"> usize</span><span>,</span></span>
+<span class="giallo-l"><span>)</span><span class="z-l-8 z-d-10"> -&gt;</span><span class="z-l-6 z-d-7"> ZipResult</span><span>&lt;</span><span class="z-l-6 z-d-7">Option</span><span>&lt;</span><span>(</span><span class="z-l-6 z-d-7">AesMode</span><span>,</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span>,</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span>)</span><span>&gt;</span><span>&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> data</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-1 z-d-4"> self</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        .</span><span>shared</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        .</span><span>files</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        .</span><span class="z-l-6 z-d-7">get</span><span>(</span><span>file_number</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        .</span><span class="z-l-6 z-d-7">ok_or</span><span>(</span><span class="z-l-6 z-d-7">ZipError</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">FileNotFound</span><span>)</span><span class="z-l-8 z-d-10">?</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    if</span><span class="z-l-8 z-d-10"> !</span><span>data</span><span class="z-l-8 z-d-10">.</span><span>encrypted </span><span>{</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        return</span><span class="z-l-6 z-d-7"> Err</span><span>(</span><span class="z-l-6 z-d-7">ZipError</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">UnsupportedArchive</span><span>(</span><span class="z-l-6 z-d-7">ZipError</span><span class="z-l-8 z-d-10">::</span><span class="z-l-1 z-d-4">PASSWORD_REQUIRED</span><span>)</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> limit_reader</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> find_content</span><span>(</span><span>data</span><span>,</span><span class="z-l-8 z-d-10"> &amp;</span><span class="z-l-8 z-d-10">mut</span><span class="z-l-1 z-d-4"> self</span><span class="z-l-8 z-d-10">.</span><span>reader</span><span>)</span><span class="z-l-8 z-d-10">?</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    match</span><span> data</span><span class="z-l-8 z-d-10">.</span><span>aes_mode </span><span>{</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        None</span><span class="z-l-8 z-d-10"> =&gt;</span><span class="z-l-6 z-d-7"> Ok</span><span>(</span><span class="z-l-6 z-d-7">None</span><span>)</span><span>,</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">        Some</span><span>(</span><span>(</span><span>aes_mode</span><span>,</span><span> _</span><span>)</span><span>)</span><span class="z-l-8 z-d-10"> =&gt;</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">            let</span><span> (</span><span>key</span><span>,</span><span> salt</span><span>)</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-6 z-d-7"> AesReader</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new</span><span>(</span><span>limit_reader</span><span>,</span><span> aes_mode</span><span>,</span><span> data</span><span class="z-l-8 z-d-10">.</span><span>compressed_size</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">                .</span><span class="z-l-6 z-d-7">get_key_and_salt</span><span>(</span><span>)</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> NEW</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">                .</span><span class="z-l-6 z-d-7">expect</span><span>(</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">AES reader failed</span><span class="z-l-2 z-d-6">&quot;</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">            Ok</span><span>(</span><span class="z-l-6 z-d-7">Some</span><span>(</span><span>(</span><span>aes_mode</span><span>,</span><span> key</span><span>,</span><span> salt</span><span>)</span><span>)</span><span>)</span></span>
+<span class="giallo-l"><span>        }</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>Luckily, Cargo makes it very low-friction to work with a forked crate!</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">zip</span><span class="z-l-2 z-d-6"> =</span><span class="z-l-2 z-d-6"> {</span><span class="z-l-2 z-d-6"> git</span><span class="z-l-2 z-d-6"> =</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">https://github.com/agourlay/zip.git</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">,</span><span class="z-l-2 z-d-6"> branch</span><span class="z-l-2 z-d-6"> =</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">zip-password-finder</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6"> }</span></span></code></pre>
+<p>Thanks to this insight, it is possible to pre-compute most of the AES information, removing a lot of work from the processing loop.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-5 z-d-3">//</span><span class="z-l-5 z-d-3"> AES info bindings initialized once</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> derived_key_len</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> ...</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> derived_key</span><span class="z-l-8 z-d-10">:</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> ...</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> salt</span><span class="z-l-8 z-d-10">:</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> ...</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">let</span><span class="z-l-8 z-d-10"> mut</span><span> key</span><span class="z-l-8 z-d-10">:</span><span class="z-l-6 z-d-7"> Vec</span><span>&lt;</span><span class="z-l-6 z-d-7">u8</span><span>&gt;</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> ...</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">//</span><span class="z-l-5 z-d-3"> processing loop</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">for</span><span> password</span><span class="z-l-8 z-d-10"> in</span><span> passwords_iter</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> password_bytes</span><span class="z-l-8 z-d-10"> =</span><span> password</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">as_bytes</span><span>(</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span class="z-l-8 z-d-10"> mut</span><span> potential_match</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-1 z-d-4"> true</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">    //</span><span class="z-l-5 z-d-3"> process AES KEY</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">    //</span><span class="z-l-5 z-d-3"> use PBKDF2 with HMAC-Sha1 to derive the key</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">    pbkdf2</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">pbkdf2</span><span class="z-l-8 z-d-10">::</span><span>&lt;</span><span class="z-l-6 z-d-7">Hmac</span><span>&lt;</span><span class="z-l-6 z-d-7">Sha1</span><span>&gt;</span><span>&gt;</span><span>(</span><span>password_bytes</span><span>,</span><span class="z-l-8 z-d-10"> &amp;</span><span>salt</span><span>,</span><span class="z-l-1 z-d-4"> 1000</span><span>,</span><span class="z-l-8 z-d-10"> &amp;</span><span class="z-l-8 z-d-10">mut</span><span> derived_key</span><span>)</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">expect</span><span>(</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">PBKDF2 should not fail</span><span class="z-l-2 z-d-6">&quot;</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    let</span><span> pwd_verify</span><span class="z-l-8 z-d-10"> =</span><span class="z-l-8 z-d-10"> &amp;</span><span>derived_key</span><span>[</span><span>derived_key_len</span><span class="z-l-8 z-d-10"> -</span><span class="z-l-1 z-d-4"> 2</span><span class="z-l-8 z-d-10">..</span><span>]</span><span>;</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">    //</span><span class="z-l-5 z-d-3"> the last 2 bytes should equal the password verification value</span></span>
+<span class="giallo-l"><span>    potential_match</span><span class="z-l-8 z-d-10"> =</span><span> key</span><span class="z-l-8 z-d-10"> ==</span><span> pwd_verify</span><span>;</span></span>
+<span class="giallo-l"><span>    </span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    if</span><span> potential_match</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">        //</span><span class="z-l-5 z-d-3"> try to decode archive to eliminate collision</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        let</span><span> res</span><span class="z-l-8 z-d-10"> =</span><span> archive</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">by_index_decrypt</span><span>(</span><span class="z-l-1 z-d-4">0</span><span>,</span><span> password</span><span class="z-l-8 z-d-10">.</span><span class="z-l-6 z-d-7">as_bytes</span><span>(</span><span>)</span><span>)</span><span>;</span><span class="z-l-5 z-d-3"> //</span><span class="z-l-5 z-d-3"> decrypt first file in archive</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        ...</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>Benchmarking the difference:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7"> hyperfine</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-runs</span><span class="z-l-1 z-d-4"> 2</span><span class="z-l-1 z-d-4"> \</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-warmup</span><span class="z-l-1 z-d-4"> 1</span><span class="z-l-1 z-d-4"> \</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">n</span><span class="z-l-2 z-d-6"> before</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">./zip-password-finder-before -i secret.zip -c medium</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-1 z-d-4"> \</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">n</span><span class="z-l-2 z-d-6"> after</span><span class="z-l-2 z-d-6">  &quot;</span><span class="z-l-2 z-d-6">./zip-password-finder-after  -i secret.zip -c medium</span><span class="z-l-2 z-d-6">&quot;</span></span></code></pre><table><thead><tr><th style="text-align: left">Command</th><th style="text-align: right">Mean [s]</th><th style="text-align: right">Min [s]</th><th style="text-align: right">Max [s]</th><th style="text-align: right">Relative</th></tr></thead><tbody>
+<tr><td style="text-align: left"><code>before</code></td><td style="text-align: right">58.977 ± 0.512</td><td style="text-align: right">58.615</td><td style="text-align: right">59.339</td><td style="text-align: right">1.08 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>after</code></td><td style="text-align: right">54.476 ± 0.037</td><td style="text-align: right">54.450</td><td style="text-align: right">54.503</td><td style="text-align: right">1.00</td></tr>
+</tbody></table>
+<p>A solid 8% improvement is something I gladly take.</p>
+<h2 id="performance-over-time">Performance over time<a class="zola-anchor" href="#performance-over-time" aria-label="Anchor link for: performance-over-time" style="visibility: hidden;"></a>
+</h2>
+<p>Outside of the two previously mentioned improvements, the runtime improved slowly over time.</p>
+<table><thead><tr><th style="text-align: left">Command</th><th style="text-align: right">Mean [s]</th><th style="text-align: right">Min [s]</th><th style="text-align: right">Max [s]</th><th style="text-align: right">Relative</th></tr></thead><tbody>
+<tr><td style="text-align: left"><code>0.1</code></td><td style="text-align: right">62.317 ± 0.224</td><td style="text-align: right">62.159</td><td style="text-align: right">62.475</td><td style="text-align: right">1.21 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.2</code></td><td style="text-align: right">58.823 ± 0.013</td><td style="text-align: right">58.814</td><td style="text-align: right">58.833</td><td style="text-align: right">1.14 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.3</code></td><td style="text-align: right">59.423 ± 0.047</td><td style="text-align: right">59.390</td><td style="text-align: right">59.456</td><td style="text-align: right">1.15 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.4</code></td><td style="text-align: right">55.562 ± 0.034</td><td style="text-align: right">55.538</td><td style="text-align: right">55.586</td><td style="text-align: right">1.08 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.5</code></td><td style="text-align: right">56.877 ± 0.362</td><td style="text-align: right">56.621</td><td style="text-align: right">57.132</td><td style="text-align: right">1.10 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.5.1</code></td><td style="text-align: right">54.230 ± 0.424</td><td style="text-align: right">53.930</td><td style="text-align: right">54.530</td><td style="text-align: right">1.05 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.6</code></td><td style="text-align: right">51.619 ± 0.412</td><td style="text-align: right">51.327</td><td style="text-align: right">51.911</td><td style="text-align: right">1.00</td></tr>
+<tr><td style="text-align: left"><code>0.6.1</code></td><td style="text-align: right">52.421 ± 0.166</td><td style="text-align: right">52.303</td><td style="text-align: right">52.538</td><td style="text-align: right">1.02 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.6.2</code></td><td style="text-align: right">52.149 ± 0.155</td><td style="text-align: right">52.039</td><td style="text-align: right">52.259</td><td style="text-align: right">1.01 ± 0.01</td></tr>
+<tr><td style="text-align: left"><code>0.6.3</code></td><td style="text-align: right">52.073 ± 0.193</td><td style="text-align: right">51.937</td><td style="text-align: right">52.209</td><td style="text-align: right">1.01 ± 0.01</td></tr>
+</tbody></table>
+<p>However, the performance optimizations are hitting a wall; a single bottleneck is now largely dominating the CPU usage.</p>
+<p>Each worker is busy doing the following: (full <a href="/2023-04-03/final-flamegraph.svg">flamegraph</a> available).</p>
+<figure>
+<img src="/2023-04-03/flamegraph-worker.png" alt="Flamegraph worker"></figure>
+<p>Computing the SHA1 for each candidate takes up to 90% of the total CPU time; improving this implementation would have a <strong>massive</strong> impact on the runtime!</p>
+<p>It is interesting to note that the function is called <code>sha1::compress::soft::compress</code> - now that's a weird name.</p>
+<p>Let's take a look under the <a rel="nofollow noreferrer external" href="https://github.com/RustCrypto/hashes/blob/master/sha1/src/compress/x86.rs#L102">hood</a>.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="rust"><span class="giallo-l"><span class="z-l-6 z-d-7">cpufeatures</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">new!</span><span>(</span><span>shani_cpuid</span><span>,</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">sha</span><span class="z-l-2 z-d-6">&quot;</span><span>,</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">sse2</span><span class="z-l-2 z-d-6">&quot;</span><span>,</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">ssse3</span><span class="z-l-2 z-d-6">&quot;</span><span>,</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">sse4.1</span><span class="z-l-2 z-d-6">&quot;</span><span>)</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">pub</span><span class="z-l-8 z-d-10"> fn</span><span class="z-l-6 z-d-7"> compress</span><span>(</span><span>state</span><span class="z-l-8 z-d-10">:</span><span class="z-l-8 z-d-10"> &amp;</span><span class="z-l-8 z-d-10">mut</span><span> [</span><span class="z-l-6 z-d-7">u32</span><span>;</span><span class="z-l-1 z-d-4"> 5</span><span>]</span><span>,</span><span> blocks</span><span class="z-l-8 z-d-10">:</span><span class="z-l-8 z-d-10"> &amp;</span><span>[</span><span>[</span><span class="z-l-6 z-d-7">u8</span><span>;</span><span class="z-l-1 z-d-4"> 64</span><span>]</span><span>]</span><span>)</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">    if</span><span class="z-l-6 z-d-7"> shani_cpuid</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">get</span><span>(</span><span>)</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">        unsafe</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">            digest_blocks</span><span>(</span><span>state</span><span>,</span><span> blocks</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span>        }</span></span>
+<span class="giallo-l"><span>    }</span><span class="z-l-8 z-d-10"> else</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4">        super</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">soft</span><span class="z-l-8 z-d-10">::</span><span class="z-l-6 z-d-7">compress</span><span>(</span><span>state</span><span>,</span><span> blocks</span><span>)</span><span>;</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>}</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>#</span><span>[</span><span>target_feature</span><span>(</span><span>enable </span><span class="z-l-8 z-d-10">=</span><span class="z-l-2 z-d-6"> &quot;</span><span class="z-l-2 z-d-6">sha,sse2,ssse3,sse4.1</span><span class="z-l-2 z-d-6">&quot;</span><span>)</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">unsafe</span><span class="z-l-8 z-d-10"> fn</span><span class="z-l-6 z-d-7"> digest_blocks</span><span>(</span><span>state</span><span class="z-l-8 z-d-10">:</span><span class="z-l-8 z-d-10"> &amp;</span><span class="z-l-8 z-d-10">mut</span><span> [</span><span class="z-l-6 z-d-7">u32</span><span>;</span><span class="z-l-1 z-d-4"> 5</span><span>]</span><span>,</span><span> blocks</span><span class="z-l-8 z-d-10">:</span><span class="z-l-8 z-d-10"> &amp;</span><span>[</span><span>[</span><span class="z-l-6 z-d-7">u8</span><span>;</span><span class="z-l-1 z-d-4"> 64</span><span>]</span><span>]</span><span>)</span><span> {</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">   ...</span></span>
+<span class="giallo-l"><span>}</span><span>    </span></span></code></pre>
+<p>This code is picking an implementation at runtime based on the capabilities of the CPU.</p>
+<p>The branching depends on the <code>sha</code>, <code>sse2</code>, <code>ssse3</code> and <code>sse4.1</code> instruction sets.</p>
+<p>Here, <code>soft</code> stands for <code>software</code>, meaning not using hardware acceleration.</p>
+<p>But why is my CPU not eligible for the optimized SIMD implementation?</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">lscpu</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Architecture:</span><span class="z-l-2 z-d-6">            x86_64</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  CPU</span><span class="z-l-2 z-d-6"> op-mode</span><span>(</span><span class="z-l-6 z-d-7">s</span><span>)</span><span class="z-l-2 z-d-6">:</span><span class="z-l-2 z-d-6">        32-bit,</span><span class="z-l-2 z-d-6"> 64-bit</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  Address</span><span class="z-l-2 z-d-6"> sizes:</span><span class="z-l-1 z-d-4">         39</span><span class="z-l-2 z-d-6"> bits</span><span class="z-l-2 z-d-6"> physical,</span><span class="z-l-1 z-d-4"> 48</span><span class="z-l-2 z-d-6"> bits</span><span class="z-l-2 z-d-6"> virtual</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  Byte</span><span class="z-l-2 z-d-6"> Order:</span><span class="z-l-2 z-d-6">            Little</span><span class="z-l-2 z-d-6"> Endian</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">CPU(s</span><span>):                  8</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  On-line</span><span class="z-l-2 z-d-6"> CPU</span><span>(</span><span class="z-l-6 z-d-7">s</span><span>)</span><span class="z-l-2 z-d-6"> list:</span><span class="z-l-2 z-d-6">   0-7</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Vendor</span><span class="z-l-2 z-d-6"> ID:</span><span class="z-l-2 z-d-6">               GenuineIntel</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  Model</span><span class="z-l-2 z-d-6"> name:</span><span class="z-l-2 z-d-6">            Intel</span><span>(</span><span class="z-l-6 z-d-7">R</span><span>)</span><span class="z-l-2 z-d-6"> Core</span><span>(</span><span class="z-l-6 z-d-7">TM</span><span>)</span><span class="z-l-2 z-d-6"> i7-10610U</span><span class="z-l-2 z-d-6"> CPU</span><span class="z-l-2 z-d-6"> @</span><span class="z-l-2 z-d-6"> 1.80GHz</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4">.</span><span class="z-l-1 z-d-4">.</span><span class="z-l-1 z-d-4">.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7"> Flags:</span><span class="z-l-2 z-d-6">               ...sse</span><span class="z-l-2 z-d-6"> sse2</span><span class="z-l-2 z-d-6"> ssse3</span><span class="z-l-2 z-d-6"> sse4_1</span><span class="z-l-2 z-d-6"> sse4_2...</span></span></code></pre>
+<p>Sadly, I have all the necessary <code>sse</code> instructions but missing the <code>sha</code> one.</p>
+<p>This means we need to make sure to use a CPU with <a rel="nofollow noreferrer external" href="https://en.wikipedia.org/wiki/Intel_SHA_extensions">SHA instructions</a> to get the best performance.</p>
+<h2 id="optimizing-build">Optimizing build<a class="zola-anchor" href="#optimizing-build" aria-label="Anchor link for: optimizing-build" style="visibility: hidden;"></a>
+</h2>
+<p>Given that I do not have access to adequate hardware, all I can do for the time being is tweak my build in order to squeeze out one last performance gain.</p>
+<p>The first idea is to enable Link-time Optimization (LTO), which is an optimization taking place at compile time.</p>
+<p>Be aware that it can make the compilation much slower!</p>
+<p>There are two possible values for it:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="plain"><span class="giallo-l"><span>[profile.release]</span></span>
+<span class="giallo-l"><span>lto = &quot;thin&quot; or &quot;fat&quot;</span></span></code></pre>
+<p>A second idea is to build a binary with the best instructions for the current CPU.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span>RUSTFLAGS</span><span class="z-l-8 z-d-10">=</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-2 z-d-6">-C target-cpu=native</span><span class="z-l-2 z-d-6">&quot;</span><span class="z-l-6 z-d-7"> cargo</span><span class="z-l-2 z-d-6"> build</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-release</span></span></code></pre>
+<p>Benchmarking those configurations yields the following results:</p>
+<table><thead><tr><th style="text-align: left">Command</th><th style="text-align: right">Mean [s]</th><th style="text-align: right">Min [s]</th><th style="text-align: right">Max [s]</th><th style="text-align: right">Relative</th></tr></thead><tbody>
+<tr><td style="text-align: left"><code>native</code></td><td style="text-align: right">52.456 ± 2.987</td><td style="text-align: right">50.344</td><td style="text-align: right">54.568</td><td style="text-align: right">1.00</td></tr>
+<tr><td style="text-align: left"><code>master</code></td><td style="text-align: right">57.439 ± 1.135</td><td style="text-align: right">56.637</td><td style="text-align: right">58.241</td><td style="text-align: right">1.09 ± 0.07</td></tr>
+<tr><td style="text-align: left"><code>native-lto</code></td><td style="text-align: right">59.161 ± 0.437</td><td style="text-align: right">58.852</td><td style="text-align: right">59.470</td><td style="text-align: right">1.13 ± 0.06</td></tr>
+<tr><td style="text-align: left"><code>lto-thin</code></td><td style="text-align: right">61.677 ± 0.153</td><td style="text-align: right">61.569</td><td style="text-align: right">61.786</td><td style="text-align: right">1.18 ± 0.07</td></tr>
+<tr><td style="text-align: left"><code>lto-fat</code></td><td style="text-align: right">67.777 ± 0.277</td><td style="text-align: right">67.582</td><td style="text-align: right">67.973</td><td style="text-align: right">1.29 ± 0.07</td></tr>
+</tbody></table>
+<p>Well, we better not enable LTO but there is a case to be made for a native build.</p>
+<p>This performance related section was a bit messy, but we learned a few important things:</p>
+<ul>
+<li>Do not blindly enable LTO without validating that it is beneficial.</li>
+<li>If you are super serious about performance, you would probably benefit from producing native binaries for your hardware.</li>
+<li>Some libraries have alternate implementations depending on the hardware capabilities.</li>
+</ul>
+<h2 id="state-of-the-art">State of the art<a class="zola-anchor" href="#state-of-the-art" aria-label="Anchor link for: state-of-the-art" style="visibility: hidden;"></a>
+</h2>
+<p>To appreciate the performance of <code>zip-password-finder</code>, I thought it would be a good idea to compare it to the state of the art of ZIP cracking.</p>
+<p>It seems <strong>serious</strong> people are using the <a rel="nofollow noreferrer external" href="https://hashcat.net/hashcat/">Hashcat</a> project, which is apparently the "World's fastest password cracker"!</p>
+<figure>
+<img src="/2023-04-03/hashcat-logo.png" alt="Hashcat logo"></figure>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">sudo</span><span class="z-l-2 z-d-6"> apt-get</span><span class="z-l-2 z-d-6"> install</span><span class="z-l-2 z-d-6"> hashcat</span></span></code></pre>
+<p>This tool runs on GPUs; in my case, I had to install the <a rel="nofollow noreferrer external" href="https://github.com/intel/compute-runtime/">OpenCL Runtime for Intel Core</a>.</p>
+<p>It supports a very large list of algorithms, including the one we need here, <code>WinZip</code>.</p>
+<p>In order to use <code>Hashcat</code>, we first need to extract the underlying hash of our zip file into a format that is understood by <code>Hashcat</code>.</p>
+<p>To that end, we will use <code>zip2john</code> from the <a rel="nofollow noreferrer external" href="https://github.com/openwall/john">John the Ripper</a> project.</p>
+<p>Installing it <a rel="nofollow noreferrer external" href="https://superuser.com/questions/1457837/command-zip2john-is-not-working">manually</a> with:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">git</span><span class="z-l-2 z-d-6"> clone</span><span class="z-l-2 z-d-6"> https://github.com/openwall/john</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">b</span><span class="z-l-2 z-d-6"> bleeding-jumbo</span><span class="z-l-2 z-d-6"> john</span></span>
+<span class="giallo-l"><span class="z-l-1 z-d-4">cd</span><span class="z-l-2 z-d-6"> john/src/</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">./configure</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">make</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">s</span><span class="z-l-2 z-d-6"> clean</span><span> &amp;&amp;</span><span class="z-l-6 z-d-7"> make</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">sj4</span></span></code></pre>
+<p>and then running it</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-1 z-d-4">cd</span><span class="z-l-2 z-d-6"> /Workspace/john/run</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">./zip2john</span><span class="z-l-2 z-d-6"> ~/zip-files/secret.zip</span></span></code></pre>
+<p>yields the text</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="plain"><span class="giallo-l"><span>secret.zip/secret.txt:$zip2$*0*1*0*abf015b7750c67f9*f8fe*d*c97f48465ca6a99031db50f79a*d9e156b830df03899575*$/zip2$:secret.txt:secret.zip:/home/agourlay/zip-files/secret.zip</span></span></code></pre>
+<p>The output needs to be cleaned up and saved into a file, <code>hash.txt</code> here.</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="plain"><span class="giallo-l"><span>$zip2$*0*1*0*abf015b7750c67f9*f8fe*d*c97f48465ca6a99031db50f79a*d9e156b830df03899575*$/zip2$</span></span></code></pre>
+<p>After a rather tedious setup, it is finally time to crack our hash!</p>
+<p>We need to instruct <code>hashcat</code> to:</p>
+<ul>
+<li>perform a brute force attack</li>
+<li>target the <code>hash.txt</code></li>
+<li>use an algorithm for ZIP archive hashes</li>
+<li>generate passwords for a charset with lower case, upper case and digits (up to 4 chars)</li>
+</ul>
+<p>Luckily for us, the help prompt is truly excellent!</p>
+<p>Here are the interesting excerpts:</p>
+<p>For the attack mode:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">-</span><span> [</span><span class="z-l-2 z-d-6"> Attack</span><span class="z-l-2 z-d-6"> Modes</span><span class="z-l-2 z-d-6"> ]</span><span class="z-l-2 z-d-6"> -</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">  #</span><span class="z-l-5 z-d-3"> | Mode</span></span>
+<span class="giallo-l"><span class="z-l-2 z-d-6"> =</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">+</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  0</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Straight</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  1</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Combination</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  3</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Brute-force</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  6</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Hybrid</span><span class="z-l-2 z-d-6"> Wordlist</span><span class="z-l-2 z-d-6"> +</span><span class="z-l-2 z-d-6"> Mask</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  7</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Hybrid</span><span class="z-l-2 z-d-6"> Mask</span><span class="z-l-2 z-d-6"> +</span><span class="z-l-2 z-d-6"> Wordlist</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  9</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Association</span></span></code></pre>
+<p>For the hash type:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">-</span><span> [</span><span class="z-l-2 z-d-6"> Hash</span><span class="z-l-2 z-d-6"> modes</span><span class="z-l-2 z-d-6"> ]</span><span class="z-l-2 z-d-6"> -</span></span>
+<span class="giallo-l"><span class="z-l-5 z-d-3">      #</span><span class="z-l-5 z-d-3"> | Name                                                | Category</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  13600</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> WinZip</span><span class="z-l-8 z-d-10">                                              |</span><span class="z-l-6 z-d-7"> Archive</span></span></code></pre>
+<p>For the charset:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">  ?</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> Charset</span></span>
+<span class="giallo-l"><span class="z-l-2 z-d-6"> =</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">+</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  l</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> abcdefghijklmnopqrstuvwxyz</span><span> [a-z</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  u</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> ABCDEFGHIJKLMNOPQRSTUVWXYZ</span><span> [A-Z</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  d</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> 0123456789</span><span>                 [0-9</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  h</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> 0123456789abcdef</span><span>           [0-9a-f</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  H</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> 0123456789ABCDEF</span><span>           [0-9A-F</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  s</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-8 z-d-10">  !</span><span class="z-l-6 z-d-7">&quot;</span><span class="z-l-6 z-d-7">#$%&amp;&#39;()*+,-./:;&lt;=&gt;?@[\]^_</span><span class="z-l-2 z-d-6">`</span><span class="z-l-2 z-d-6">{|}~</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  a</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> ?l?u?d?s</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">  b</span><span class="z-l-8 z-d-10"> |</span><span class="z-l-6 z-d-7"> 0x00</span><span class="z-l-2 z-d-6"> -</span><span class="z-l-1 z-d-4"> 0xff</span></span></code></pre>
+<p>According to the <a rel="nofollow noreferrer external" href="https://hashcat.net/wiki/doku.php?id=mask_attack">documentation</a>, it seems we need to set up a four-character mask that will be explored incrementally.</p>
+<p>After a bit of trial and error, it gives the following magic incantation:</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-6 z-d-7">hashcat</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">a</span><span class="z-l-1 z-d-4"> 3</span><span class="z-l-2 z-d-6"> hash.txt</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">m</span><span class="z-l-1 z-d-4"> 13600</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">1</span><span class="z-l-2 z-d-6"> ?l?u?d</span><span class="z-l-2 z-d-6"> ?1?1?1?1</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">-increment</span></span></code></pre>
+<p>Let's go!</p>
+<pre class="giallo z-l-code z-d-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-l-8 z-d-10">time</span><span> hashcat -a 3 hash.txt -m 13600 -1 </span><span class="z-l-8 z-d-10">?</span><span>l</span><span class="z-l-8 z-d-10">?</span><span>u</span><span class="z-l-8 z-d-10">?</span><span>d </span><span class="z-l-8 z-d-10">?</span><span>1</span><span class="z-l-8 z-d-10">?</span><span>1</span><span class="z-l-8 z-d-10">?</span><span>1</span><span class="z-l-8 z-d-10">?</span><span>1 --increment</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">hashcat</span><span> (v6.2.5</span><span>) starting</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">OpenCL</span><span class="z-l-2 z-d-6"> API</span><span> (OpenCL</span><span class="z-l-1 z-d-4"> 3.0</span><span> ) - Platform</span><span class="z-l-5 z-d-3"> #</span><span class="z-l-5 z-d-3">1 [Intel(R) Corporation]</span></span>
+<span class="giallo-l"><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span><span class="z-l-2 z-d-6">=</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Device</span><span class="z-l-5 z-d-3"> #</span><span class="z-l-5 z-d-3">1: Intel(R) UHD Graphics [0x9b41], 12640/25384 MB (2047 MB allocatable), 24MCU</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Minimum</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-2 z-d-6"> supported</span><span class="z-l-2 z-d-6"> by</span><span class="z-l-2 z-d-6"> kernel:</span><span class="z-l-1 z-d-4"> 0</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Maximum</span><span class="z-l-2 z-d-6"> password</span><span class="z-l-2 z-d-6"> length</span><span class="z-l-2 z-d-6"> supported</span><span class="z-l-2 z-d-6"> by</span><span class="z-l-2 z-d-6"> kernel:</span><span class="z-l-1 z-d-4"> 256</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hashes:</span><span class="z-l-1 z-d-4"> 1</span><span class="z-l-2 z-d-6"> digests</span><span>;</span><span class="z-l-6 z-d-7"> 1</span><span class="z-l-2 z-d-6"> unique</span><span class="z-l-2 z-d-6"> digests,</span><span class="z-l-1 z-d-4"> 1</span><span class="z-l-2 z-d-6"> unique</span><span class="z-l-2 z-d-6"> salts</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Bitmaps:</span><span class="z-l-1 z-d-4"> 16</span><span class="z-l-2 z-d-6"> bits,</span><span class="z-l-1 z-d-4"> 65536</span><span class="z-l-2 z-d-6"> entries,</span><span class="z-l-1 z-d-4"> 0x0000ffff</span><span class="z-l-2 z-d-6"> mask,</span><span class="z-l-1 z-d-4"> 262144</span><span class="z-l-2 z-d-6"> bytes,</span><span class="z-l-2 z-d-6"> 5/13</span><span class="z-l-2 z-d-6"> rotates</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Optimizers</span><span class="z-l-2 z-d-6"> applied:</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Zero-Byte</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Single-Hash</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Single-Salt</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Brute-Force</span></span>
+<span class="giallo-l"><span class="z-l-8 z-d-10">*</span><span> Slow-Hash-SIMD-LOOP</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Watchdog:</span><span class="z-l-2 z-d-6"> Hardware</span><span class="z-l-2 z-d-6"> monitoring</span><span class="z-l-2 z-d-6"> interface</span><span class="z-l-2 z-d-6"> not</span><span class="z-l-2 z-d-6"> found</span><span class="z-l-2 z-d-6"> on</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> system.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Watchdog:</span><span class="z-l-2 z-d-6"> Temperature</span><span class="z-l-2 z-d-6"> abort</span><span class="z-l-2 z-d-6"> trigger</span><span class="z-l-2 z-d-6"> disabled.</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Host</span><span class="z-l-2 z-d-6"> memory</span><span class="z-l-2 z-d-6"> required</span><span class="z-l-2 z-d-6"> for</span><span class="z-l-2 z-d-6"> this</span><span class="z-l-2 z-d-6"> attack:</span><span class="z-l-1 z-d-4"> 1475</span><span class="z-l-2 z-d-6"> MB</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">The</span><span class="z-l-2 z-d-6"> wordlist</span><span class="z-l-2 z-d-6"> or</span><span class="z-l-2 z-d-6"> mask</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> are</span><span class="z-l-2 z-d-6"> using</span><span class="z-l-2 z-d-6"> is</span><span class="z-l-2 z-d-6"> too</span><span class="z-l-2 z-d-6"> small.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">This</span><span class="z-l-2 z-d-6"> means</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> hashcat</span><span class="z-l-2 z-d-6"> cannot</span><span class="z-l-2 z-d-6"> use</span><span class="z-l-2 z-d-6"> the</span><span class="z-l-2 z-d-6"> full</span><span class="z-l-2 z-d-6"> parallel</span><span class="z-l-2 z-d-6"> power</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> device</span><span>(</span><span class="z-l-6 z-d-7">s</span><span>)</span><span class="z-l-2 z-d-6">.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Unless</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> supply</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> cracking</span><span class="z-l-2 z-d-6"> speed</span><span class="z-l-2 z-d-6"> will</span><span class="z-l-2 z-d-6"> drop.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">For</span><span class="z-l-2 z-d-6"> tips</span><span class="z-l-2 z-d-6"> on</span><span class="z-l-2 z-d-6"> supplying</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> see:</span><span class="z-l-2 z-d-6"> https://hashcat.net/faq/morework</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Approaching</span><span class="z-l-2 z-d-6"> final</span><span class="z-l-2 z-d-6"> keyspace</span><span class="z-l-2 z-d-6"> -</span><span class="z-l-2 z-d-6"> workload</span><span class="z-l-2 z-d-6"> adjusted.</span><span>           </span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Session..........:</span><span class="z-l-2 z-d-6"> hashcat</span><span>                                </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Status...........:</span><span class="z-l-2 z-d-6"> Exhausted</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Mode........:</span><span class="z-l-1 z-d-4"> 13600</span><span> (WinZip</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Target......:</span><span> $</span><span>zip2</span><span>$</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">1</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">abf015b7750c67f9</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">f8fe</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">d</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">c97f48465ca6a9.../zip2</span><span>$</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Started.....:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:49</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Estimated...:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:49</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Kernel.Feature...:</span><span class="z-l-2 z-d-6"> Pure</span><span class="z-l-2 z-d-6"> Kernel</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Mask.......:</span><span class="z-l-2 z-d-6"> ?1</span><span> [1</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Charset....:</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">1</span><span class="z-l-2 z-d-6"> ?l?u?d,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">2</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">3</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">4</span><span class="z-l-2 z-d-6"> Undefined</span><span> </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Queue......:</span><span class="z-l-2 z-d-6"> 1/4</span><span> (25.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Speed.#1.........:</span><span class="z-l-1 z-d-4">      117</span><span class="z-l-2 z-d-6"> H/s</span><span> (6.27ms</span><span>) @ Accel:32 Loops:999 Thr:8 Vec:1</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Recovered........:</span><span class="z-l-2 z-d-6"> 0/1</span><span> (0.00%</span><span>) Digests</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Progress.........:</span><span class="z-l-2 z-d-6"> 62/62</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Rejected.........:</span><span class="z-l-2 z-d-6"> 0/62</span><span> (0.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Point....:</span><span class="z-l-2 z-d-6"> 1/1</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Sub.#1...:</span><span class="z-l-2 z-d-6"> Salt:0</span><span class="z-l-2 z-d-6"> Amplifier:61-62</span><span class="z-l-2 z-d-6"> Iteration:0-999</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidate.Engine.:</span><span class="z-l-2 z-d-6"> Device</span><span class="z-l-2 z-d-6"> Generator</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidates.#1....:</span><span class="z-l-2 z-d-6"> X</span><span> -</span><span class="z-l-8 z-d-10">&gt;</span><span class="z-l-2 z-d-6"> X</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">The</span><span class="z-l-2 z-d-6"> wordlist</span><span class="z-l-2 z-d-6"> or</span><span class="z-l-2 z-d-6"> mask</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> are</span><span class="z-l-2 z-d-6"> using</span><span class="z-l-2 z-d-6"> is</span><span class="z-l-2 z-d-6"> too</span><span class="z-l-2 z-d-6"> small.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">This</span><span class="z-l-2 z-d-6"> means</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> hashcat</span><span class="z-l-2 z-d-6"> cannot</span><span class="z-l-2 z-d-6"> use</span><span class="z-l-2 z-d-6"> the</span><span class="z-l-2 z-d-6"> full</span><span class="z-l-2 z-d-6"> parallel</span><span class="z-l-2 z-d-6"> power</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> device</span><span>(</span><span class="z-l-6 z-d-7">s</span><span>)</span><span class="z-l-2 z-d-6">.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Unless</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> supply</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> cracking</span><span class="z-l-2 z-d-6"> speed</span><span class="z-l-2 z-d-6"> will</span><span class="z-l-2 z-d-6"> drop.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">For</span><span class="z-l-2 z-d-6"> tips</span><span class="z-l-2 z-d-6"> on</span><span class="z-l-2 z-d-6"> supplying</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> see:</span><span class="z-l-2 z-d-6"> https://hashcat.net/faq/morework</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Approaching</span><span class="z-l-2 z-d-6"> final</span><span class="z-l-2 z-d-6"> keyspace</span><span class="z-l-2 z-d-6"> -</span><span class="z-l-2 z-d-6"> workload</span><span class="z-l-2 z-d-6"> adjusted.</span><span>           </span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Session..........:</span><span class="z-l-2 z-d-6"> hashcat</span><span>                                </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Status...........:</span><span class="z-l-2 z-d-6"> Exhausted</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Mode........:</span><span class="z-l-1 z-d-4"> 13600</span><span> (WinZip</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Target......:</span><span> $</span><span>zip2</span><span>$</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">1</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">abf015b7750c67f9</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">f8fe</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">d</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">c97f48465ca6a9.../zip2</span><span>$</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Started.....:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:52</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Estimated...:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:52</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Kernel.Feature...:</span><span class="z-l-2 z-d-6"> Pure</span><span class="z-l-2 z-d-6"> Kernel</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Mask.......:</span><span class="z-l-2 z-d-6"> ?1?1</span><span> [2</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Charset....:</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">1</span><span class="z-l-2 z-d-6"> ?l?u?d,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">2</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">3</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">4</span><span class="z-l-2 z-d-6"> Undefined</span><span> </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Queue......:</span><span class="z-l-2 z-d-6"> 2/4</span><span> (50.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Speed.#1.........:</span><span class="z-l-1 z-d-4">     7321</span><span class="z-l-2 z-d-6"> H/s</span><span> (6.27ms</span><span>) @ Accel:16 Loops:999 Thr:16 Vec:1</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Recovered........:</span><span class="z-l-2 z-d-6"> 0/1</span><span> (0.00%</span><span>) Digests</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Progress.........:</span><span class="z-l-2 z-d-6"> 3844/3844</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Rejected.........:</span><span class="z-l-2 z-d-6"> 0/3844</span><span> (0.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Point....:</span><span class="z-l-2 z-d-6"> 62/62</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Sub.#1...:</span><span class="z-l-2 z-d-6"> Salt:0</span><span class="z-l-2 z-d-6"> Amplifier:61-62</span><span class="z-l-2 z-d-6"> Iteration:0-999</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidate.Engine.:</span><span class="z-l-2 z-d-6"> Device</span><span class="z-l-2 z-d-6"> Generator</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidates.#1....:</span><span class="z-l-2 z-d-6"> Xa</span><span> -</span><span class="z-l-8 z-d-10">&gt;</span><span class="z-l-2 z-d-6"> XQ</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">The</span><span class="z-l-2 z-d-6"> wordlist</span><span class="z-l-2 z-d-6"> or</span><span class="z-l-2 z-d-6"> mask</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> are</span><span class="z-l-2 z-d-6"> using</span><span class="z-l-2 z-d-6"> is</span><span class="z-l-2 z-d-6"> too</span><span class="z-l-2 z-d-6"> small.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">This</span><span class="z-l-2 z-d-6"> means</span><span class="z-l-2 z-d-6"> that</span><span class="z-l-2 z-d-6"> hashcat</span><span class="z-l-2 z-d-6"> cannot</span><span class="z-l-2 z-d-6"> use</span><span class="z-l-2 z-d-6"> the</span><span class="z-l-2 z-d-6"> full</span><span class="z-l-2 z-d-6"> parallel</span><span class="z-l-2 z-d-6"> power</span><span class="z-l-2 z-d-6"> of</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> device</span><span>(</span><span class="z-l-6 z-d-7">s</span><span>)</span><span class="z-l-2 z-d-6">.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Unless</span><span class="z-l-2 z-d-6"> you</span><span class="z-l-2 z-d-6"> supply</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> your</span><span class="z-l-2 z-d-6"> cracking</span><span class="z-l-2 z-d-6"> speed</span><span class="z-l-2 z-d-6"> will</span><span class="z-l-2 z-d-6"> drop.</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">For</span><span class="z-l-2 z-d-6"> tips</span><span class="z-l-2 z-d-6"> on</span><span class="z-l-2 z-d-6"> supplying</span><span class="z-l-2 z-d-6"> more</span><span class="z-l-2 z-d-6"> work,</span><span class="z-l-2 z-d-6"> see:</span><span class="z-l-2 z-d-6"> https://hashcat.net/faq/morework</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Approaching</span><span class="z-l-2 z-d-6"> final</span><span class="z-l-2 z-d-6"> keyspace</span><span class="z-l-2 z-d-6"> -</span><span class="z-l-2 z-d-6"> workload</span><span class="z-l-2 z-d-6"> adjusted.</span><span>           </span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Session..........:</span><span class="z-l-2 z-d-6"> hashcat</span><span>                                </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Status...........:</span><span class="z-l-2 z-d-6"> Exhausted</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Mode........:</span><span class="z-l-1 z-d-4"> 13600</span><span> (WinZip</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Target......:</span><span> $</span><span>zip2</span><span>$</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">1</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">abf015b7750c67f9</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">f8fe</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">d</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">c97f48465ca6a9.../zip2</span><span>$</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Started.....:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:55</span><span class="z-l-1 z-d-4"> 2023</span><span> (6</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Estimated...:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:54:01</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Kernel.Feature...:</span><span class="z-l-2 z-d-6"> Pure</span><span class="z-l-2 z-d-6"> Kernel</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Mask.......:</span><span class="z-l-2 z-d-6"> ?1?1?1</span><span> [3</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Charset....:</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">1</span><span class="z-l-2 z-d-6"> ?l?u?d,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">2</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">3</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">4</span><span class="z-l-2 z-d-6"> Undefined</span><span> </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Queue......:</span><span class="z-l-2 z-d-6"> 3/4</span><span> (75.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Speed.#1.........:</span><span class="z-l-1 z-d-4">    40570</span><span class="z-l-2 z-d-6"> H/s</span><span> (8.17ms</span><span>) @ Accel:16 Loops:999 Thr:16 Vec:1</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Recovered........:</span><span class="z-l-2 z-d-6"> 0/1</span><span> (0.00%</span><span>) Digests</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Progress.........:</span><span class="z-l-2 z-d-6"> 238328/238328</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Rejected.........:</span><span class="z-l-2 z-d-6"> 0/238328</span><span> (0.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Point....:</span><span class="z-l-2 z-d-6"> 3844/3844</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Sub.#1...:</span><span class="z-l-2 z-d-6"> Salt:0</span><span class="z-l-2 z-d-6"> Amplifier:61-62</span><span class="z-l-2 z-d-6"> Iteration:0-999</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidate.Engine.:</span><span class="z-l-2 z-d-6"> Device</span><span class="z-l-2 z-d-6"> Generator</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidates.#1....:</span><span class="z-l-2 z-d-6"> XFz</span><span> -</span><span class="z-l-8 z-d-10">&gt;</span><span class="z-l-2 z-d-6"> XQz</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>$</span><span>zip2</span><span>$</span><span class="z-l-8 z-d-10">*</span><span>0</span><span class="z-l-8 z-d-10">*</span><span>1</span><span class="z-l-8 z-d-10">*</span><span>0</span><span class="z-l-8 z-d-10">*</span><span>abf015b7750c67f9</span><span class="z-l-8 z-d-10">*</span><span>f8fe</span><span class="z-l-8 z-d-10">*</span><span>d</span><span class="z-l-8 z-d-10">*</span><span>c97f48465ca6a99031db50f79a</span><span class="z-l-8 z-d-10">*</span><span>d9e156b830df03899575</span><span class="z-l-8 z-d-10">*</span><span>$/zip2$:ab12</span></span>
+<span class="giallo-l"><span>                                                          </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Session..........:</span><span class="z-l-2 z-d-6"> hashcat</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Status...........:</span><span class="z-l-2 z-d-6"> Cracked</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Mode........:</span><span class="z-l-1 z-d-4"> 13600</span><span> (WinZip</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Hash.Target......:</span><span> $</span><span>zip2</span><span>$</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">1</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">0</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">abf015b7750c67f9</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">f8fe</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">d</span><span class="z-l-1 z-d-4">*</span><span class="z-l-2 z-d-6">c97f48465ca6a9.../zip2</span><span>$</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Started.....:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:54:04</span><span class="z-l-1 z-d-4"> 2023</span><span> (1</span><span class="z-l-2 z-d-6"> sec</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Time.Estimated...:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:54:05</span><span class="z-l-1 z-d-4"> 2023</span><span> (0</span><span class="z-l-2 z-d-6"> secs</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Kernel.Feature...:</span><span class="z-l-2 z-d-6"> Pure</span><span class="z-l-2 z-d-6"> Kernel</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Mask.......:</span><span class="z-l-2 z-d-6"> ?1?1?1?1</span><span> [4</span><span>]</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Charset....:</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">1</span><span class="z-l-2 z-d-6"> ?l?u?d,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">2</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">3</span><span class="z-l-2 z-d-6"> Undefined,</span><span class="z-l-1 z-d-4"> -</span><span class="z-l-1 z-d-4">4</span><span class="z-l-2 z-d-6"> Undefined</span><span> </span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Guess.Queue......:</span><span class="z-l-2 z-d-6"> 4/4</span><span> (100.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Speed.#1.........:</span><span class="z-l-1 z-d-4">    49139</span><span class="z-l-2 z-d-6"> H/s</span><span> (101.71ms</span><span>) @ Accel:16 Loops:999 Thr:16 Vec:1</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Recovered........:</span><span class="z-l-2 z-d-6"> 1/1</span><span> (100.00%</span><span>) Digests</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Progress.........:</span><span class="z-l-2 z-d-6"> 36864/14776336</span><span> (0.25%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Rejected.........:</span><span class="z-l-2 z-d-6"> 0/36864</span><span> (0.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Point....:</span><span class="z-l-2 z-d-6"> 0/238328</span><span> (0.00%</span><span>)</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Restore.Sub.#1...:</span><span class="z-l-2 z-d-6"> Salt:0</span><span class="z-l-2 z-d-6"> Amplifier:5-6</span><span class="z-l-2 z-d-6"> Iteration:0-999</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidate.Engine.:</span><span class="z-l-2 z-d-6"> Device</span><span class="z-l-2 z-d-6"> Generator</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Candidates.#1....:</span><span class="z-l-2 z-d-6"> aari</span><span> -</span><span class="z-l-8 z-d-10">&gt;</span><span class="z-l-2 z-d-6"> arIS</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Started:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:53:42</span><span class="z-l-1 z-d-4"> 2023</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">Stopped:</span><span class="z-l-2 z-d-6"> Sat</span><span class="z-l-2 z-d-6"> Apr</span><span class="z-l-1 z-d-4">  1</span><span class="z-l-2 z-d-6"> 15:54:05</span><span class="z-l-1 z-d-4"> 2023</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">real</span><span class="z-l-2 z-d-6"> 0m23,617s</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">user</span><span class="z-l-2 z-d-6"> 0m6,331s</span></span>
+<span class="giallo-l"><span class="z-l-6 z-d-7">sys</span><span class="z-l-2 z-d-6">  0m10,747s</span></span></code></pre>
+<p>That's a lot of logs; each block represents the outcome of the exploration of length-value space.</p>
+<p>In any case, it found the password in 23 seconds, two times faster than <code>zip-password-finder</code>!</p>
+<p>At peak speed, it processed <code>49139 H/s</code> which is roughly 10 times faster than <code>zip-password-finder</code> on my configuration.</p>
+<p>It does so while still complaining about not being able to fully use the system.</p>
+<p>For this reason, I expect the difference between the two tools to be much larger with a larger password.</p>
+<p>Especially if you have a real graphics card, the throughput will likely be expressed in <code>MH</code>.</p>
+<p>Hashcat is a fantastic tool with great performance; it was however not easy to set up, so it may be reserved for advanced users.</p>
+<h2 id="future-work">Future work<a class="zola-anchor" href="#future-work" aria-label="Anchor link for: future-work" style="visibility: hidden;"></a>
+</h2>
+<p>The re-architecting has not solved the scaling issues; it would be interesting to dig deeper and benchmark the code on a machine with a much larger number of cores.</p>
+<p>Talking about testing different hardware, it would be great to have results using a CPU with the <code>sha</code> instruction to benefit from proper hardware acceleration.</p>
+<p>Being able to speed up the default implementation of the <code>sha1</code> crate would also yield significant gains.</p>
+<p>A current issue is the accumulation of technical debt; by contributing the AES info extraction helpers upstream to <code>zip-rs</code>, we would avoid having to maintain a fork forever.</p>
+<p>Finally, Hashcat has made a great impression, and I would like to explore it for further inspiration.</p>
+<h2 id="conclusion">Conclusion<a class="zola-anchor" href="#conclusion" aria-label="Anchor link for: conclusion" style="visibility: hidden;"></a>
+</h2>
+<p>This article has explained a few performance optimizations that helped make <code>zip-password-finder</code> a bit faster over time.</p>
+<p>However, it has also highlighted that the recent efforts have entered a zone of diminishing returns due to a clear bottleneck.</p>
+<p>It seems cracking hashes requires dedicated hardware: be it CPUs with particular instructions or even better GPUs.</p>
+<p>This has been made somewhat clear by comparing our Rust program to the great Hashcat.</p>
+<p>In general, expert tooling tends to perform very well but suffers from an accessibility issue.</p>
+<p>The project <code>zip-password-finder</code> is very easy to use but has a long way to go to be competitive.</p>
+
+      </article>
+
+      
+      
+
+      
+      
+    </div>
+
+    <footer>
+  <div class="left">
+    <div class="copyright">
+      © 2026 Arnaud Gourlay
+      
+      <span>|</span>
+      Built with <a href="https://www.getzola.org" rel="noreferrer" target="_blank">zola</a> and <a href="https://github.com/isunjn/serene" rel="noreferrer" target="_blank">serene</a>
+      
+    </div>
+    <div class="sponsor">
+      Enjoying my work? Consider <a href="https://github.com/sponsors/agourlay" rel="noreferrer" target="_blank">sponsoring me</a> on GitHub.
+    </div>
+  </div>
+
+  <div class="right">
+    
+    <a id="rss-btn" href="https://agourlay.github.io/atom.xml" aria-label="RSS feed">RSS</a>
+    
+
+    
+    
+    
+    <button id="theme-toggle" aria-label="theme switch">
+      <span class="moon-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path d="M10 7C10 10.866 13.134 14 17 14C18.9584 14 20.729 13.1957 21.9995 11.8995C22 11.933 22 11.9665 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C12.0335 2 12.067 2 12.1005 2.00049C10.8043 3.27098 10 5.04157 10 7ZM4 12C4 16.4183 7.58172 20 12 20C15.0583 20 17.7158 18.2839 19.062 15.7621C18.3945 15.9187 17.7035 16 17 16C12.0294 16 8 11.9706 8 7C8 6.29648 8.08133 5.60547 8.2379 4.938C5.71611 6.28423 4 8.9417 4 12Z" fill="currentColor"></path></svg>
+</span>
+      <span class="sun-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z" fill="currentColor"></path></svg>
+</span>
+    </button>
+    
+  </div>
+</footer>
+
+  </main>
+</div>
+
+  
+<script src="/js/lightense.min.js"></script>
+
+
+
+  <script src="https://agourlay.github.io/js/main.js"></script>
+</body>
+
+</html>
