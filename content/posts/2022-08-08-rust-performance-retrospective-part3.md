@@ -215,7 +215,7 @@ In order to use our local patched version of `nom`, we simply need to tell Cargo
 
 This is a pretty neat feature from Cargo which enables quick experiments!
 
-After validating that the flamegraph is now free from any traces of `branch` (trust me on this one, there are enough screenshots in this article), we can run a final benchmark.
+After validating that the flamegraph is now [free from any traces of `branch`](/2022-08-08/flamegraph-after-fix-nom.png) (trust me on this one, there are enough screenshots in this article), we can run a final benchmark.
 
 ```bash
 hyperfine --runs 10 \
