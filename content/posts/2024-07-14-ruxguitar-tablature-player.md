@@ -34,7 +34,7 @@ The best OSS tablature player is probably [TuxGuitar](https://sourceforge.net/pr
 
 Since `TuxGuitar` appears to be unmaintained and Java-based, I thought it would be a fun challenge to write my own tablature player in Rust.
 
-# Introducing Ruxguitar
+## Introducing Ruxguitar
 
 I named my project `Ruxguitar`, a portmanteau of `Rust` and `Guitar`.
 
@@ -42,7 +42,7 @@ The project is still in its early stages, but I believe it is now functional eno
 
 Rather than describing what the project does, have a look at the following video which shows the tablature player in action with a song a bit more complex:
 
-<video id="myVideo" controls width="640" height="480" style="margin: auto;">
+<video id="myVideo" controls width="640" height="361" style="display: block; max-width: 100%; height: auto; margin: auto;">
   <source src="/2024-07-14/ruxguitar.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
@@ -51,7 +51,7 @@ You can obviously find the source code on [GitHub](https://github.com/agourlay/r
 
 Feel free to go play with it and come back when you want to read the rest of this post which will detail various aspects of the internals.
 
-# Parsing the tablature
+## Parsing the tablature
 
 The first step in building a tablature player is to parse the binary tablature file.
 
@@ -156,7 +156,7 @@ This approach is useful to get started but not very scalable, so I am also valid
 
 I found a few bugs in the parser this way, and I am confident that the parser is working as expected.
 
-# Building a UI
+## Building a UI
 
 At this point, we have an in-memory representation of the tablature but no way to display it.
 
@@ -172,7 +172,7 @@ Based on those requirements, I decided to give [Iced](https://iced.rs/) a spin a
 
 Spoiler alert: I am very happy with my choice so I did not try other libraries.
 
-## Iced
+### Iced
 
 The `Iced` library is very well written but could benefit from a bit more documentation.
 
@@ -233,7 +233,7 @@ The `update` function has the signature `Fn(&mut State, Message) -> C` where:
 
 The `view` function has the signature `Fn(&'a State) -> Widget` and renders a `Widget` based on the current `&State`.
 
-## Drawing the tablature
+### Drawing the tablature
 
 I started by crafting the code which carefully draws a single measure on an `Iced::Canvas`.
 
@@ -253,7 +253,7 @@ Once I have a collection of canvas measures, they are assembled in a responsive 
 
 The measures can have different lengths depending on the number of beats which makes silent measures very small and crazy guitar solo measures long.
 
-# Making sounds
+## Making sounds
 
 To recap, we have an in-memory representation of a tablature and we have the UI, now we need to make some sounds!
 
@@ -261,7 +261,7 @@ What we want is a way to turn each note, for each beat, for each measure, for ea
 
 This can be achieved using a MIDI synthesizer which is software that can produce sounds based on MIDI events.
 
-## Synthesizing MIDI events
+### Synthesizing MIDI events
 
 There are different kinds of MIDI events but the most important for us are the `NoteOn` and `NoteOff` ones.
 
@@ -330,7 +330,7 @@ For instance, I like to use `FluidR3_GM.sf2` which is present on most systems an
 ./ruxguitar --sound-font-file /usr/share/sounds/sf2/FluidR3_GM.sf2
 ```
 
-## Audio loop
+### Audio loop
 
 The audio output stream is managed by a dedicated thread which will produce sound at a regular interval.
 
@@ -422,7 +422,7 @@ return Some(&self.sorted_events[start_index..=end_index])
 
 Now that we have the audio loop running, we can focus on the integration between the audio player and the UI.
 
-# Putting it all together
+## Putting it all together
 
 Having a perfect integration is crucial to providing a smooth user experience: 
 
@@ -486,7 +486,7 @@ The tablature processes the `FocusTick` message to update the current measure po
 
 A **lot** of details were required to maintain the illusion that everything is properly synchronized with the user's actions.
 
-# Future work
+## Future work
 
 The current version of `Ruxguitar` is pretty much an MVP to get the project started.
 
@@ -498,7 +498,7 @@ Here are a few ideas for the future:
 - support repeating measures
 - support slowing down and speeding up the playback
 
-# Conclusion
+## Conclusion
 
 I have been working on `Ruxguitar` over the past year and I am very happy with the result.
 

@@ -68,9 +68,10 @@ Kept in the site (never edit files inside `themes/serene/`, so theme updates sta
 
 - `templates/_footer.html` — overrides the footer to add the GitHub sponsor line and a
   plain RSS link.
-- `templates/_head_extend.html` — feed autodiscovery link, plus small CSS: avatar `object-fit` (so a non-square photo
-  isn't distorted), stacks the footer copyright/sponsor lines, and floats the RSS +
-  light/dark toggle into a fixed top-right cluster (visible on landing).
+- `templates/_head_extend.html` — feed autodiscovery link, plus small CSS: avatar
+  `object-fit` (so a non-square photo isn't distorted), stacked footer copyright/sponsor
+  lines, wide tables that scroll sideways on phones, and the RSS + light/dark toggle in a
+  top-right cluster (fixed on desktop, scrolls away with the page at 1024px and below).
 - `static/img/` — favicons (`favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png`).
 - `static/categories/`, `static/page/` — redirect stubs preserving old anpu URLs.
 
