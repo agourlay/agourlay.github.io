@@ -144,10 +144,9 @@ It supports both [ZipCrypto](https://github.com/zip-rs/zip/pull/115) and [AES](h
 This is the first version of the worker thread:
 
 ```rust
-use crossbeam_channel::Sender;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use crossbeam_channel::Receiver;
+use std::fs;
+use std::path::Path;
 use std::thread;
 use std::thread::JoinHandle;
 
@@ -203,7 +202,7 @@ We can work around those collisions by performing a full read of the archive wit
  use std::path::{Path, PathBuf};
  use std::thread::JoinHandle;
  use std::{fs, thread};
-@@ -38,10 +38,14 @@ pub fn password_checker(
+@@ -38,10 +38,17 @@ pub fn password_checker(
         let res = archive.by_index_decrypt(0, password.as_bytes()); // decrypt first file in archive
         match res {
             Err(e) => panic!("Unexpected error {:?}", e),
@@ -211,7 +210,6 @@ We can work around those collisions by performing a full read of the archive wit
 -           Ok(Ok(_)) => {
 -               println!("Password found:{}", password);
 -               break; // stop thread
-+           Ok(Err(_)) => (), // invalid password
 +           Ok(Ok(mut zip)) => {
 +               // Validate password by reading the zip file to make sure it is not merely a hash collision.
 +               let mut buffer = Vec::with_capacity(zip.size() as usize);
@@ -885,7 +883,7 @@ First batching the reader thread:
      stop_signal: Arc<AtomicBool>,
  ) -> JoinHandle<()> {
      thread::Builder::new()
-@@ -19,13 +20,18 @@ pub fn start_password_reader(
+@@ -19,16 +20,25 @@ pub fn start_password_reader(
          .spawn(move || {
              let file = File::open(file_path).unwrap();
              let reader = BufReader::new(file);
@@ -908,6 +906,15 @@ First batching the reader thread:
 +                            Err(_) => break, // channel disconnected, stop thread
 +                        }
                      }
+                 }
+             }
++            // push the last batch, which is rarely full
++            if !batch.is_empty() && !stop_signal.load(Ordering::Relaxed) {
++                let _ = send_password.send(batch); // the workers might be gone already
++            }
+         })
+         .unwrap()
+ }
 ```
 
 Then the worker thread:
@@ -921,7 +928,7 @@ Then the worker thread:
      stop_signal: Arc<AtomicBool>,
      send_password_found: Sender<String>,
      progress_bar: ProgressBar,
-@@ -49,26 +55,30 @@ pub fn password_checker(
+@@ -49,26 +59,30 @@ pub fn password_checker(
              while !stop_signal.load(Ordering::Relaxed) {
                  match receive_password.recv() {
                      Err(_) => break, // channel disconnected, stop thread
@@ -978,7 +985,7 @@ And a bit of wiring up:
      let zip_file_path = Path::new(zip_path);
      let password_list_file_path = Path::new(password_list_path).to_path_buf();
  
-@@ -97,7 +107,7 @@ pub fn password_finder(zip_path: &str, password_list_path: &str, workers: usize)
+@@ -97,7 +111,7 @@ pub fn password_finder(zip_path: &str, password_list_path: &str, workers: usize)
      progress_bar.set_length(total_password_count as u64);
  
      // MPMC channel with backpressure
@@ -987,7 +994,7 @@ And a bit of wiring up:
          crossbeam_channel::bounded(workers * 10_000);
  
      let (send_found_password, receive_found_password): (Sender<String>, Receiver<String>) =
-@@ -111,6 +121,7 @@ pub fn password_finder(zip_path: &str, password_list_path: &str, workers: usize)
+@@ -111,6 +125,7 @@ pub fn password_finder(zip_path: &str, password_list_path: &str, workers: usize)
      let password_gen_handle = start_password_reader(
          password_list_file_path,
          send_password,
@@ -995,7 +1002,7 @@ And a bit of wiring up:
          stop_gen_signal.clone(),
      );
  
-@@ -153,12 +164,11 @@ fn main() {
+@@ -153,12 +168,11 @@ fn main() {
      let zip_path = args_iter.next().unwrap();
      let dictionary_path =
          "/home/agourlay/Workspace/blog-data/find-password-zip/xato-net-10-million-passwords.txt";
