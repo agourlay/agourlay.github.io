@@ -116,7 +116,7 @@ As mentioned previously, the CLI is written in Rust and works in a synchronous m
 
 Here is a simplified architecture diagram for the current version (0.4.7).
 
-{{ figure(src="/2022-07-11/architecture.png", alt="Architecture") }}
+{{ <figure src="/2022-07-11/architecture.png" alt="Architecture" /> }}
 
 The various threads are wired up together via channels to form a processing pipeline where all stages run in parallel (if the host has enough cores).
 
@@ -338,7 +338,7 @@ Which - after a long time - yields the following Markdown table in `hprof.md`.
 
 And using the `hprof.json` file and some python [scripts](https://github.com/sharkdp/hyperfine/tree/master/scripts) we generate the following whisker graph.
 
-{{ figure(src="/2022-07-11/hprof-graph.png", alt="Whisker graph") }}
+{{ <figure src="/2022-07-11/hprof-graph.png" alt="Whisker graph" /> }}
 
 Some observations:
 
@@ -356,7 +356,7 @@ heaptrack ./hprof-slurp-0.4.7 -i pets.bin
 
 This opens up the UI directly after the run if it is installed.
 
-{{ figure(src="/2022-07-11/latest-heaptrack-consumed.png", alt="Heaptrack memory consumed") }}
+{{ <figure src="/2022-07-11/latest-heaptrack-consumed.png" alt="Heaptrack memory consumed" /> }}
 
 The memory usage is pretty stable; it seems we have been able to stream the whole 34 GB file within 500MB.
 

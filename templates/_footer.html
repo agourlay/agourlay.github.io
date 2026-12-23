@@ -14,10 +14,10 @@
 
   <div class="right">
     {% if config.generate_feeds %}
-    <a id="rss-btn" href="{{ get_url(path=config.feed_filenames.0) }}" aria-label="RSS feed">RSS</a>
+    <a id="rss-btn" href="{{ get_url(path=config.feed_filenames[0]) }}" aria-label="RSS feed">RSS</a>
     {% endif %}
 
-    {% if not config.extra.force_theme %}
+    {% if color_scheme == "auto" %}
     {% set moon_icon = load_data(path="icon/moon.svg") %}
     {% set sun_icon = load_data(path="icon/sun.svg") %}
     <button id="theme-toggle" aria-label="theme switch">

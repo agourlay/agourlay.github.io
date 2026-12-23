@@ -2,8 +2,7 @@
 
 Source of my blog, built with [Zola](https://www.getzola.org/).
 
-> **Zola version:** pinned to **0.22.x**. The theme is not yet compatible with Zola 0.23
-> (Tera v2 / shortcode removal), so do not upgrade past 0.22 until the theme migrates.
+> **Zola version:** **0.23.4 or later**, required by Serene 6. Built and deployed with 0.23.6.
 
 ## Theme
 
@@ -12,7 +11,7 @@ pinned to a release tag:
 
 ```bash
 git submodule add https://github.com/isunjn/serene themes/serene
-git -C themes/serene checkout v5.7.0
+git -C themes/serene checkout v6.0.0
 ```
 
 Theme docs: `themes/serene/USAGE.md`.
@@ -24,7 +23,7 @@ content/
 ├── _index.md            # home landing page (home.html)
 ├── about/_index.md      # about page (prose.html)  — also redirects /pages/about/
 └── posts/
-    ├── _index.md        # blog section (blog.html + post.html)
+    ├── _index.md        # blog section (posts.html + post.html)
     └── <date>-<slug>.md # one file per post
 ```
 
@@ -77,12 +76,14 @@ Kept in the site (never edit files inside `themes/serene/`, so theme updates sta
 
 ### Callouts & figures
 
-Callouts and image captions use Serene shortcodes: `note` / `tip` / `important` /
-`warning` / `caution`, `quote`, and `figure`. These are Serene-specific and will need
-converting (e.g. to `> [!NOTE]` GitHub-alert syntax) if the theme ever moves to Zola 0.23.
+Callouts use GitHub-alert syntax (`> [!NOTE]`, `> [!WARNING]`...); the title is always the
+type name. Figures, quotes and videos use Serene's components, for example
+`{{ <figure src="/2024-07-14/x.png" alt="..." /> }}`, `{% <quote cite="..."> %} ... {% </quote> %}`
+and `{{ <youtube id="..." /> }}`. Posts are parsed as templates, so wrap any literal `{{` or
+`{%` in `{% raw %} ... {% endraw %}`.
 
 ## Development & deployment
 
-- Local preview: `zola serve` (requires Zola 0.22.x).
+- Local preview: `zola serve` (requires Zola 0.23.4 or later).
 - GitHub Pages via [shalzz/zola-deploy-action](https://github.com/shalzz/zola-deploy-action)
-  pinned to `@v0.22.1` in `.github/workflows/deploy.yml` (must match the Zola version above).
+  pinned to `@v0.23.6` in `.github/workflows/deploy.yml` (must match the Zola version above).

@@ -5,7 +5,3 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
-    ignore:
-      # The action's version is the Zola version: Zola 0.23 needs the Serene 6 migration first
-      - dependency-name: shalzz/zola-deploy-action
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]

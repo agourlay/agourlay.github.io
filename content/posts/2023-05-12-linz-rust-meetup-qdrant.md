@@ -19,4 +19,4 @@ The second part is about peeking under the hood to take a closer look at the int
 
 The slides are available [here](/2023-05-12/rust-linz-meetup-qdrant.pdf) and the recording [here](https://www.youtube.com/watch?v=2cGM1fEbWJQ).
 
-{{ youtube(id="2cGM1fEbWJQ") }}
+{{ <youtube id="2cGM1fEbWJQ" /> }}

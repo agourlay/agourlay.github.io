@@ -11,7 +11,7 @@ title = "About"
 subtitle = ""
 math = false
 mermaid = false
-copy = false
+code_copy = false
 comment = false
 reaction = false
 +++
@@ -26,4 +26,4 @@ I currently work on the [Qdrant](https://qdrant.tech/) open source vector databa
 
 Here is my [resume](/about/agourlay-cv.pdf).
 
-{{ figure(src="/about/profile.jpeg", alt="Profile") }}
+{{ <figure src="/about/profile.jpeg" alt="Profile" /> }}

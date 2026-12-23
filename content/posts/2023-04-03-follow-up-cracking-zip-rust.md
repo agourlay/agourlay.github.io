@@ -21,7 +21,7 @@ The project `zip-password-finder` supports two different modes to find the passw
 
 It uses a channel-based architecture to distribute candidate passwords to a set of workers who are responsible for testing them in parallel.
 
-{{ figure(src="/2023-04-03/old-architecture.png", alt="Old architecture") }}
+{{ <figure src="/2023-04-03/old-architecture.png" alt="Old architecture" /> }}
 
 It is important to mention that ZIP archives can be encrypted using either ZipCrypto or [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard).
 
@@ -110,7 +110,7 @@ Previous measurements clearly showed that performance did not improve linearly w
 
 We previously attributed the flat line between 4 and 8 workers to the Hyper-threading on my CPU, which does not bode well for this type of workload.
 
-{{ figure(src="/2023-04-03/scalability.png", alt="Scalability") }}
+{{ <figure src="/2023-04-03/scalability.png" alt="Scalability" /> }}
 
 The most logical hypothesis is that there is a source of contention in the current architecture as the number of workers increases.
 
@@ -132,7 +132,7 @@ For instance, with 3 workers on a lowercase charset:
 
 This way, we remove all coordination at runtime, so the workers can make progress in isolation.
 
-{{ figure(src="/2023-04-03/new-architecture.png", alt="New architecture") }}
+{{ <figure src="/2023-04-03/new-architecture.png" alt="New architecture" /> }}
 
 This pattern can be elegantly integrated by refactoring the dictionary reader and password generator to be proper `Iterator`s.
 
@@ -174,7 +174,7 @@ for password in passwords_iter {
 
 Benchmarking both architectures on the `secret.zip` archive with various numbers of workers yields the following result.
 
-{{ figure(src="/2023-04-03/independent-workers-effect.png", alt="New architecture effect") }}
+{{ <figure src="/2023-04-03/independent-workers-effect.png" alt="New architecture effect" /> }}
 
 The performance improved slightly, but the shape of the curve did not change, meaning the scalability profile did not get any better.
 
@@ -347,7 +347,7 @@ However, the performance optimizations are hitting a wall; a single bottleneck i
 
 Each worker is busy doing the following: (full [flamegraph](/2023-04-03/final-flamegraph.svg) available).
 
-{{ figure(src="/2023-04-03/flamegraph-worker.png", alt="Flamegraph worker") }}
+{{ <figure src="/2023-04-03/flamegraph-worker.png" alt="Flamegraph worker" /> }}
 
 Computing the SHA1 for each candidate takes up to 90% of the total CPU time; improving this implementation would have a **massive** impact on the runtime!
 
@@ -445,7 +445,7 @@ To appreciate the performance of `zip-password-finder`, I thought it would be a 
 
 It seems **serious** people are using the [Hashcat](https://hashcat.net/hashcat/) project, which is apparently the "World's fastest password cracker"!
 
-{{ figure(src="/2023-04-03/hashcat-logo.png", alt="Hashcat logo") }}
+{{ <figure src="/2023-04-03/hashcat-logo.png" alt="Hashcat logo" /> }}
 
 ```bash
 sudo apt-get install hashcat

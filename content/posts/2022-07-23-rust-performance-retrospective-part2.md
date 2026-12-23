@@ -19,16 +19,16 @@ As the program got faster, I witnessed the `memcpy` instructions slowly creeping
 
 Below - in purple - you can see the `_memcpy_avx_unaligned_erms` representing most of the work in the parser thread (full [flamegraph](/2022-07-23/flamegraph-0.3.3.svg)).
 
-{{ figure(src="/2022-07-23/flamegraph-memcopy.png", alt="Flamegraph with memcopy") }}
+{{ <figure src="/2022-07-23/flamegraph-memcopy.png" alt="Flamegraph with memcopy" /> }}
 
 At first, I thought it was an inherent cost of parsing large files, but as it grew to become the largest bottleneck in `hprof-slurp`, I decided to investigate the issue to - at the very least - understand it.
 
 I found the answer to this mystery in the fantastic [Rust performance book](https://nnethercote.github.io/perf-book/type-sizes.html).
 
-{% quote(cite="Rust performance book") %}
+{% <quote cite="Rust performance book"> %}
 Rust types that are larger than 128 bytes are copied with memcpy rather than inline code.
 Shrinking these types to 128 bytes or less can make the code faster by avoiding memcpy calls and reducing memory traffic.
-{% end %}
+{% </quote> %}
 
 Therefore, within my code I needed to find the large types that are used very often on the parser's path.
 
@@ -211,7 +211,7 @@ Ouch! It is over three times slower!
 
 Let's have a look at the flamegraph to understand where the CPU spends its time.
 
-{{ figure(src="/2022-07-23/flamegraph-box.png", alt="Flamegraph with boxing") }}
+{{ <figure src="/2022-07-23/flamegraph-box.png" alt="Flamegraph with boxing" /> }}
 
 In purple, you can see the cost of `Box::new` in the parser thread (full [flamegraph](/2022-07-23/flamegraph-box.svg) available).
 
@@ -395,9 +395,8 @@ It is called [large_enum_variant](https://rust-lang.github.io/rust-clippy/master
 
 The documentation warns us about something very important that we discovered as well.
 
-{% warning(title="Warning") %}
-This lint obviously cannot take the distribution of variants in your running program into account. It is possible that the smaller variants make up less than 1% of all instances, in which case the overhead is negligible and the boxing is counter-productive. Always measure the change this lint suggests.
-{% end %}
+> [!WARNING]
+> This lint obviously cannot take the distribution of variants in your running program into account. It is possible that the smaller variants make up less than 1% of all instances, in which case the overhead is negligible and the boxing is counter-productive. Always measure the change this lint suggests.
 
 Let's give this lint a try by creating a `clippy.toml` file in the project and configuring this lint to be more aggressive with:
 
@@ -488,6 +487,5 @@ One also must be careful when trying to reduce the stack memory pressure via box
 
 The next article in this [series](/tags/series/) will go through another interesting optimization encountered while making `hprof-slurp` faster.
 
-{% note(title="Update") %}
-The article submission on [reddit/r/rust](https://www.reddit.com/r/rust/comments/w7pelk/a_performance_retrospective_using_rust_part_2/) contains excellent comments.
-{% end %}
+> [!NOTE]
+> **Update:** The article submission on [reddit/r/rust](https://www.reddit.com/r/rust/comments/w7pelk/a_performance_retrospective_using_rust_part_2/) contains excellent comments.

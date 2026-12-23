@@ -13,9 +13,9 @@ In this game, players compete to save the most crabs by routing them to their re
 
 Check out what it looks like!
 
-{{ figure(src="/2026-09-06/menu.png", alt="Game menu", caption="A nice home menu") }}
-{{ figure(src="/2026-09-06/versus.png", alt="Versus mode", caption="The main versus mode, with multiplayer support") }}
-{{ figure(src="/2026-09-06/puzzles.png", alt="Puzzles", caption="And 100 puzzles to solve") }}
+{{ <figure src="/2026-09-06/menu.png" alt="Game menu" caption="A nice home menu" /> }}
+{{ <figure src="/2026-09-06/versus.png" alt="Versus mode" caption="The main versus mode, with multiplayer support" /> }}
+{{ <figure src="/2026-09-06/puzzles.png" alt="Puzzles" caption="And 100 puzzles to solve" /> }}
 
 You can install it from:
 - [prebuilt binaries](https://github.com/agourlay/pinch-points/releases)
@@ -31,8 +31,8 @@ The game is based on the mechanics of `ChuChuRocket!` developed by Sonic Team an
 
 In this game, up to four players compete to save mice from cats by guiding them into their rockets by placing arrows on a board.
 
-{{ figure(src="/2026-09-06/chuchu-cover.jpg", alt="Game Cover", caption="An iconic game cover for the Dreamcast") }}
-{{ figure(src="/2026-09-06/chuchu-game.jpg", alt="Game mode", caption="The main game mode") }}
+{{ <figure src="/2026-09-06/chuchu-cover.jpg" alt="Game Cover" caption="An iconic game cover for the Dreamcast" /> }}
+{{ <figure src="/2026-09-06/chuchu-game.jpg" alt="Game mode" caption="The main game mode" /> }}
 
 I was very fond of this game as a teenager; the gameplay is fast and so simple that everyone gets it and has fun.
 

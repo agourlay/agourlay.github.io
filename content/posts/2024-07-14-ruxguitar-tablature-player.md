@@ -245,11 +245,11 @@ This means:
 
 It required a bit of trial and error to get the offsets right but I am happy with the result.
 
-{{ figure(src="/2024-07-14/measure.png", alt="single measure") }}
+{{ <figure src="/2024-07-14/measure.png" alt="single measure" /> }}
 
 Once I have a collection of canvas measures, they are assembled in a responsive grid layout to display the whole tablature using the `wrap` widget from the [iced-aw](https://github.com/iced-rs/iced_aw) crate.
 
-{{ figure(src="/2024-07-14/grid.png", alt="grid measures") }}
+{{ <figure src="/2024-07-14/grid.png" alt="grid measures" /> }}
 
 The measures can have different lengths depending on the number of beats which makes silent measures very small and crazy guitar solo measures long.
 
@@ -482,7 +482,7 @@ Subscription::run_with_id("audio-player-beat", audio_player_beat_subscription);
 
 The tablature processes the `FocusTick` message to update the current measure position and highlight the notes.
 
-{{ figure(src="/2024-07-14/measure-cursor.gif", alt="measure cursor") }}
+{{ <figure src="/2024-07-14/measure-cursor.gif" alt="measure cursor" /> }}
 
 A **lot** of details were required to maintain the illusion that everything is properly synchronized with the user's actions.
 

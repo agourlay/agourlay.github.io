@@ -21,7 +21,7 @@ As usual, our investigation is prompted by a strange artefact in a flamegraph.
 
 Below - in purple - you can see `core::ops::try_trait::Try>::branch` represents 8.5% of the work in the parser thread (full [flamegraph](/2022-08-08/flamegraph-try-branch.svg)).
 
-{{ figure(src="/2022-08-08/flamegraph-try-branch.png", alt="Flamegraph with try") }}
+{{ <figure src="/2022-08-08/flamegraph-try-branch.png" alt="Flamegraph with try" /> }}
 
 You should know by now that the parser thread is the bottleneck for the whole application. It needs to be as fast as possible.
 
@@ -31,13 +31,13 @@ In this case, the slowness seemed to be caused by the `Try` trait, which does no
 
 Our best chance is to simply look at the Rust doc for the [branch](https://doc.rust-lang.org/stable/core/ops/trait.Try.html#tymethod.branch) method.
 
-{{ figure(src="/2022-08-08/branch-doc.png", alt="Try::branch docs") }}
+{{ <figure src="/2022-08-08/branch-doc.png" alt="Try::branch docs" /> }}
 
 Alright, so this function is a 'nightly-only experimental' API and is called every time the operator `?` is used on something that implements the `Try` trait.
 
 The only possible implementations when using stable Rust are found in the standard library.
 
-{{ figure(src="/2022-08-08/try-implementors.png", alt="Try implementor docs") }}
+{{ <figure src="/2022-08-08/try-implementors.png" alt="Try implementor docs" /> }}
 
 In our case the culprit must be the `Result` type which is used to track the errors occurring during the parsing phase.
 
@@ -133,11 +133,11 @@ And a second change using `Result::map`:
 
 After applying those two changes, we can indeed see that `core::ops::try_trait::Try>::branch` now represents only 0.5% of time in a different call stack.
 
-{{ figure(src="/2022-08-08/flamegraph-after-fix.png", alt="Flamegraph after fix") }}
+{{ <figure src="/2022-08-08/flamegraph-after-fix.png" alt="Flamegraph after fix" /> }}
 
 Most of it now comes from `nom::combinator::flat_map` and when zooming in we can also find a tiny contribution from `nom::combinator::map`.
 
-{{ figure(src="/2022-08-08/flamegraph-after-fix-extra.png", alt="Flamegraph after fix zoom") }}
+{{ <figure src="/2022-08-08/flamegraph-after-fix-extra.png" alt="Flamegraph after fix zoom" /> }}
 
 The previous occurrence of `core::ops::try_trait::Try>::branch` has been replaced by `Result::map` which informs us that our second change is executed more often.
 

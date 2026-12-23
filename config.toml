@@ -31,15 +31,24 @@ taxonomies = "on"
 anchors = "on"
 
 [extra]
-sections = [
-  { name = "posts", path = "/posts", is_external = false },
-  { name = "about", path = "/about", is_external = false },
-  { name = "github", path = "https://github.com/agourlay", is_external = true },
+nav = [
+  { name = "posts", path = "/posts" },
+  { name = "about", path = "/about" },
+  { name = "github", path = "https://github.com/agourlay" },
 ]
+name = "Arnaud Gourlay"
+handle = "agourlay"
+bio = "I mostly write about Rust and performance-related things."
+avatar = "about/profile.jpeg"
+links = [
+    { name = "GitHub", icon = "github", url = "https://github.com/agourlay" },
+    { name = "Email", icon = "email", url = "mailto:arnaud.gourlay@gmail.com" },
+]
+
 blog_section_path = "/posts"
 
 back_link_text = "Back"
-force_theme = false
+color_scheme = "auto"
 
 footer_copyright = "© 2026 Arnaud Gourlay"
 footer_credits = true
