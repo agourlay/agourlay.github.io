@@ -29,7 +29,7 @@ All non-empty threads' stacktraces are reported and their format should be compa
 
 I will use the `pets.bin` dump file introduced in a previous benchmarking [article](/rust-performance-retrospective-part1/).
 
-This is a 34Gb heap dump taken while hammering a running instance of [Spring's REST petclinic](https://github.com/spring-petclinic/spring-petclinic-rest).
+This is a 34GB heap dump taken while hammering a running instance of [Spring's REST petclinic](https://github.com/spring-petclinic/spring-petclinic-rest).
 
 The thread dump feature is on by default, the analysis of `pets.bin` outputs a total of 224 stacktraces.
 

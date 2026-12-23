@@ -391,7 +391,7 @@ To go further, one would need to remove unnecessary fields from the `ClassDump` 
 
 Before wrapping up this article, it is mandatory to note that Clippy has a lint for this class of problems, which I, **of course** discovered only much later.
 
-It is called [large_enum_variant](https://rust-lang.github.io/rust-clippy/master/index.html#large_enum_variant) and kicks in when the difference between the largest variant and the smallest variant is larger than 200 bytes.
+It is called [large_enum_variant](https://rust-lang.github.io/rust-clippy/master/index.html#large_enum_variant) and kicks in when the difference between the largest variant and the second-largest variant is larger than 200 bytes.
 
 The documentation warns us about something very important that we discovered as well.
 

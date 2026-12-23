@@ -73,7 +73,7 @@ Zip file size: 209 bytes, number of entries: 1
 Given that the password is pretty short, we can ask `zip-password-finder` to generate all possible passwords from the charset formed by the lowercase letters, uppercase letters, and digits (called medium).
 
 ```bash
-time ./zip-password-finder -i test-encrypted.zip --charset medium
+time ./zip-password-finder -i secret.zip --charset medium
 ```
 
 It returns with the right answer shortly before the one-minute mark.
@@ -160,11 +160,11 @@ passwords_iter = if worker_count > 1 {
         } else {
             None
         }
-    })
+    });
     Box::new(filtered)
 } else {
     passwords_iter
-}
+};
 
 // processing loop
 for password in passwords_iter {

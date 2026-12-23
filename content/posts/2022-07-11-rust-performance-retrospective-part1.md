@@ -15,7 +15,7 @@ Performance optimization is highly context-dependent so it makes sense to spend 
 
 ## Context
 
-In a previous life, I found myself needing to analyze large JVM heap dumps. For a sense of scale, "large" stands for more than 50Gb in that context.
+In a previous life, I found myself needing to analyze large JVM heap dumps. For a sense of scale, "large" stands for more than 50GB in that context.
 
 The JVM ecosystem is pretty rich in terms of tooling regarding heap dump analysis. Most JVM developers are familiar with [VisualVM](https://visualvm.github.io/) and [EclipseMat](https://www.eclipse.org/mat/).
 
@@ -48,7 +48,7 @@ du -BM hprof-64.bin
 2M hprof-64.bin
 ```
 
-Let's process that 2Mb heap dump!
+Let's process that 2MB heap dump!
 
 ```bash
 ./hprof-slurp -i "hprof-64.bin"
@@ -120,7 +120,7 @@ Here is a simplified architecture diagram for the current version (0.4.7).
 
 The various threads are wired up together via channels to form a processing pipeline where all stages run in parallel (if the host has enough cores).
 
-The file reader thread proactively loads chunks of 64Mb from the input file to not starve the rest of the pipeline while waiting for IO. Loading too many chunks in advance has a direct impact on the memory usage, so I settled on 3 chunks based on experiments.
+The file reader thread proactively loads chunks of 64MB from the input file to not starve the rest of the pipeline while waiting for IO. Loading too many chunks in advance has a direct impact on the memory usage, so I settled on 3 chunks based on experiments.
 
 Those chunks are then sent over to the streaming parser which was the most challenging work of the project because it must handle incomplete inputs.
 A single chunk can contain millions of records, and a chunk is of course not aligned on the actual boundary of the `hprof` records.
@@ -212,7 +212,7 @@ Once the desired heap size is reached, we can generate a heap dump with `jmap`.
 jmap -dump:format=b,file=pets.bin <pid>
 ```
 
-Which gives us a decent 34Gb heap dump file to play with.
+Which gives us a decent 34GB heap dump file to play with.
 
 ```bash
 du -BM pets.bin
@@ -342,11 +342,11 @@ And using the `hprof.json` file and some python [scripts](https://github.com/sha
 
 Some observations:
 
-- the throughput increased by more than 70%
+- the throughput increased by a factor of 3.8 (the runtime dropped by 74%)
 - 0.1.0 has a large variance (might be a warmup issue)
 - starting from 0.4.5 the iterative improvement is minimal
 
-In any case, we reached a solid 1Gb/s throughput in the latest version given the size of our test file.
+In any case, we reached a solid 1GB/s throughput in the latest version given the size of our test file.
 
 Let's have a look at the peak memory consumption for 0.4.7 using [Heaptrack](https://github.com/KDE/heaptrack).
 
@@ -358,7 +358,7 @@ This opens up the UI directly after the run if it is installed.
 
 {{ figure(src="/2022-07-11/latest-heaptrack-consumed.png", alt="Heaptrack memory consumed") }}
 
-The memory usage is pretty stable; it seems we have been able to stream the whole 34 Gb file within 500Mb.
+The memory usage is pretty stable; it seems we have been able to stream the whole 34 GB file within 500MB.
 
 Most of it is actually due to the various internal buffers which are used to communicate between the threads.
 Those are pre-allocated and can grow to a certain size before being shrunk to release the memory.
@@ -379,7 +379,7 @@ Feel free to [reach out](/about/) if you have suggestions.
 
 ## Conclusion
 
-This article has shown that [hprof-slurp](https://github.com/agourlay/hprof-slurp) has gotten faster over time and that it is now processing heap dumps at around 1Gb/s.
+This article has shown that [hprof-slurp](https://github.com/agourlay/hprof-slurp) has gotten faster over time and that it is now processing heap dumps at around 1GB/s.
 
 It fulfills the initial goal, which was to offer a quick overview of large heap dumps using a regular developer machine.
 

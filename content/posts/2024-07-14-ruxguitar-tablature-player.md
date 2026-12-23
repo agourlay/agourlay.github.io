@@ -404,7 +404,7 @@ let tick_increase = tick_increase(tempo, elapsed_seconds);
 let next_tick = self.current_tick + tick_increase;
 // assume we already have a cursor for the start of the events (a.k.a. the index of the last event played)
 let start_index = self.current_cursor;
-let end_index = match sorted_events[start_index..].binary_search_by_key(start_index, |event| event.tick)
+let end_index = match sorted_events[start_index..].binary_search_by_key(&next_tick, |event| event.tick)
 {
     Ok(next_position) => start_index + next_position,
     Err(next_position) => {
@@ -477,7 +477,7 @@ fn audio_player_beat_subscription(&self) -> impl Stream<Item = Message> {
 }
 ...
 // setup subscription
-Subscription::run_with_id("audio-player-beat", audio_player_beat_subscription));
+Subscription::run_with_id("audio-player-beat", audio_player_beat_subscription);
 ```
 
 The tablature processes the `FocusTick` message to update the current measure position and highlight the notes.
