@@ -47,12 +47,12 @@ There are several flavors of channels. In our case, we need to support a single 
 
 In order to keep the scope small for the beginning, we will start by retrieving passwords from an existing dictionary file.
 
-The following file [Passwords/xato-net-10-million-passwords.txt](https://github.com/danielmiessler/SecLists/blob/master/Passwords/xato-net-10-million-passwords.txt) found on GitHub looks like a perfect candidate.
+The following file [Passwords/Common-Credentials/xato-net-10-million-passwords.txt](https://github.com/danielmiessler/SecLists/blob/d3d6b5508b08e469e2e59560e6251b9f0fbf10f3/Passwords/Common-Credentials/xato-net-10-million-passwords.txt) found on GitHub looks like a perfect candidate.
 
 Let's fetch it and have a peek at its content:
 
 ```bash
-wget https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/xato-net-10-million-passwords.txt
+wget https://raw.githubusercontent.com/danielmiessler/SecLists/d3d6b5508b08e469e2e59560e6251b9f0fbf10f3/Passwords/Common-Credentials/xato-net-10-million-passwords.txt
 ```
 
 ```bash

@@ -13,7 +13,7 @@ This article is an [external publication](https://qdrant.tech/articles/gridstore
 
 The storage is not yet available as a standalone crate for the moment; in the meantime, there are a few pointers to get started reading the code for the curious.
 
-- the Gridstore code [internal crate](https://github.com/qdrant/qdrant/tree/dev/lib/gridstore)
-- usage for [payload storage](https://github.com/qdrant/qdrant/blob/dev/lib/segment/src/payload_storage/mmap_payload_storage.rs)
-- usage for [sparse vector storage](https://github.com/qdrant/qdrant/blob/dev/lib/segment/src/vector_storage/sparse/mmap_sparse_vector_storage.rs)
+- the Gridstore code [internal crate](https://github.com/qdrant/qdrant/tree/bac4a298e1564cd2966215340c430483c818d3e9/lib/gridstore)
+- usage for [payload storage](https://github.com/qdrant/qdrant/blob/bac4a298e1564cd2966215340c430483c818d3e9/lib/segment/src/payload_storage/mmap_payload_storage.rs)
+- usage for [sparse vector storage](https://github.com/qdrant/qdrant/blob/bac4a298e1564cd2966215340c430483c818d3e9/lib/segment/src/vector_storage/sparse/mmap_sparse_vector_storage.rs)
 
