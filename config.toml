@@ -1,6 +1,7 @@
 base_url = "https://agourlay.github.io"
 title = "Arnaud Gourlay's blog"
 description = "Yet another programming blog"
+author = "Arnaud Gourlay"
 default_language = "en"
 theme = "serene"
 output_dir = "public"
